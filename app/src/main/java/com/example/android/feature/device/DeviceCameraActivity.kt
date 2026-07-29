@@ -4,6 +4,7 @@ import com.example.android.R
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -16,6 +17,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.example.android.core.voice.VoiceCommandListener
 import com.example.android.core.voice.VoiceCommandMatcher
 import com.example.android.core.actions.GestureActionExecutor
+import com.example.android.core.network.client.RetrofitClient
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
 import android.widget.Toast
@@ -32,9 +34,12 @@ class DeviceCameraActivity : AppCompatActivity() {
     private lateinit var btnFinalizar: MaterialButton
     private lateinit var toolbarCamera: MaterialToolbar
     private lateinit var fabVoice: FloatingActionButton
+    private lateinit var btnFlash: ImageButton
 
     private var mjpegStreamReader: MjpegStreamReader? = null
     private var voiceListener: VoiceCommandListener? = null
+    private var flashOn = false
+    private var deviceKey: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,16 +50,22 @@ class DeviceCameraActivity : AppCompatActivity() {
         progressVideo = findViewById(R.id.progressVideo)
         btnFinalizar = findViewById(R.id.btnFinalizar)
         toolbarCamera = findViewById(R.id.toolbarCamera)
+        btnFlash = findViewById(R.id.btnFlash)
 
         toolbarCamera.setNavigationOnClickListener {
             finishAndGoHome()
         }
 
         val ip = intent.getStringExtra("EXTRA_IP") ?: ""
+        deviceKey = intent.getStringExtra("EXTRA_DEVICE_KEY") ?: ""
         tvCameraIp.text = if (ip.isNotEmpty()) ip else "Desconocida"
 
         btnFinalizar.setOnClickListener {
             finishAndGoHome()
+        }
+
+        btnFlash.setOnClickListener {
+            toggleFlash()
         }
 
         if (ip.isNotEmpty()) {
@@ -73,6 +84,35 @@ class DeviceCameraActivity : AppCompatActivity() {
         }
     }
 
+    private fun toggleFlash() {
+        flashOn = !flashOn
+        val comando = if (flashOn) "LED_ON" else "LED_OFF"
+        btnFlash.setImageResource(
+            if (flashOn) android.R.drawable.btn_star_big_on
+            else android.R.drawable.btn_star_big_off
+        )
+
+        if (deviceKey.isEmpty()) {
+            Toast.makeText(this, "No hay deviceKey disponible para enviar comando", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.deviceService.enviarComandoWebSocket(comando, deviceKey)
+                if (response.isSuccessful) {
+                    Toast.makeText(this@DeviceCameraActivity,
+                        if (flashOn) "Flash encendido" else "Flash apagado",
+                        Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@DeviceCameraActivity, "Error al enviar comando", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@DeviceCameraActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun configurarVoz() {
         voiceListener = VoiceCommandListener(
             context = this,
@@ -88,7 +128,7 @@ class DeviceCameraActivity : AppCompatActivity() {
                 }
             },
             onError = { error ->
-                Toast.makeText(this, "Error de voz: $error", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@DeviceCameraActivity, "Error de voz: $error", Toast.LENGTH_SHORT).show()
             }
         )
 

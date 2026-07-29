@@ -8,7 +8,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [Usuario::class, Dispositivo::class, Gesto::class, Casa::class, Habitacion::class, GestoDetalle::class, ComboEntity::class], version = 15, exportSchema = false)
+@Database(entities = [Usuario::class, Dispositivo::class, Gesto::class, Casa::class, Habitacion::class, GestoDetalle::class, ComboEntity::class], version = 16, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun usuarioDao(): UsuarioDao
     abstract fun dispositivoDao(): DispositivoDao

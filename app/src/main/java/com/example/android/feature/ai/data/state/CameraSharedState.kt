@@ -3,6 +3,7 @@ import com.example.android.feature.ai.data.state.CameraSharedState
 import com.example.android.R
 
 import android.graphics.Bitmap
+import androidx.camera.core.Preview
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +47,13 @@ object CameraSharedState {
 
     private val _uiConfidence = MutableStateFlow(0f)
     val uiConfidence: StateFlow<Float> = _uiConfidence.asStateFlow()
+
+    private val _uiSurfaceProvider = MutableStateFlow<Preview.SurfaceProvider?>(null)
+    val uiSurfaceProvider: StateFlow<Preview.SurfaceProvider?> = _uiSurfaceProvider.asStateFlow()
+
+    fun setSurfaceProvider(provider: Preview.SurfaceProvider?) {
+        _uiSurfaceProvider.value = provider
+    }
 
     fun updateUiState() {
         _uiBitmap.value = latestBitmap

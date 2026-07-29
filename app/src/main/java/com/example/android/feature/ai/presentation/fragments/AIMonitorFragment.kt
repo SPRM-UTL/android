@@ -47,6 +47,7 @@ class AIMonitorFragment : Fragment() {
     private var cameraMode = 0 // 0: Frontal, 1: Trasera, 2: Wi-Fi IP
     private var ipCameraUrl = ""
 
+    private lateinit var previewView: androidx.camera.view.PreviewView
     private lateinit var viewFinder: ImageView
     private lateinit var overlayView: OverlayView
     private lateinit var switchService: SwitchCompat
@@ -73,11 +74,14 @@ class AIMonitorFragment : Fragment() {
             if (!isAdded) return
 
             if (CameraSharedState.isServiceRunning) {
-                CameraSharedState.latestBitmap?.let { bmp ->
-                    // Solo actualizar si el bitmap cambió (comparar referencia, no contenido)
-                    if (bmp !== lastShownBitmap) {
-                        lastShownBitmap = bmp
-                        viewFinder.setImageBitmap(bmp)
+                if (cameraMode == 2) {
+                    CameraSharedState.latestBitmap?.let { bmp ->
+                        if (bmp !== lastShownBitmap) {
+                            lastShownBitmap = bmp
+                            viewFinder.setImageBitmap(bmp)
+                        } else {
+                            viewFinder.invalidate()
+                        }
                     }
                 }
 
@@ -105,6 +109,7 @@ class AIMonitorFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_ai_monitor, container, false)
 
+        previewView = view.findViewById(R.id.previewView)
         viewFinder = view.findViewById(R.id.viewFinder)
         overlayView = view.findViewById(R.id.overlayView)
         switchService = view.findViewById(R.id.switchService)
@@ -195,8 +200,14 @@ class AIMonitorFragment : Fragment() {
                 else -> 2
             }
             if (cameraMode == 2) {
+                previewView.visibility = View.GONE
+                viewFinder.visibility = View.VISIBLE
+                CameraSharedState.setSurfaceProvider(null)
                 checkEspCamera()
             } else {
+                previewView.visibility = View.VISIBLE
+                viewFinder.visibility = View.GONE
+                CameraSharedState.setSurfaceProvider(previewView.surfaceProvider)
                 if (switchService.isChecked) {
                     startCameraService()
                 }
@@ -316,6 +327,15 @@ class AIMonitorFragment : Fragment() {
             }
         }
 
+        if (cameraMode == 2) {
+            previewView.visibility = View.GONE
+            viewFinder.visibility = View.VISIBLE
+        } else {
+            previewView.visibility = View.VISIBLE
+            viewFinder.visibility = View.GONE
+            CameraSharedState.setSurfaceProvider(previewView.surfaceProvider)
+        }
+
         if (CameraSharedState.isServiceRunning) {
             val intent = Intent(requireContext(), BackgroundCameraService::class.java).apply {
                 action = BackgroundCameraService.ACTION_RELOAD_COMBOS
@@ -327,10 +347,12 @@ class AIMonitorFragment : Fragment() {
         // Recoger StateFlows para actualizaciones reactivas
         viewLifecycleOwner.lifecycleScope.launch {
             CameraSharedState.uiBitmap.collectLatest { bitmap ->
-                bitmap?.let {
-                    if (it !== lastShownBitmap) {
-                        lastShownBitmap = it
-                        viewFinder.setImageBitmap(it)
+                if (cameraMode == 2) {
+                    bitmap?.let {
+                        if (it !== lastShownBitmap) {
+                            lastShownBitmap = it
+                            viewFinder.setImageBitmap(it)
+                        }
                     }
                 }
             }
@@ -367,5 +389,6 @@ class AIMonitorFragment : Fragment() {
     override fun onPause() {
         super.onPause()
         uiHandler.removeCallbacks(updateRunnable)
+        CameraSharedState.setSurfaceProvider(null)
     }
 }

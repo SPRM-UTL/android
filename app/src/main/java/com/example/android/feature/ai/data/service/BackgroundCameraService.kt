@@ -54,6 +54,8 @@ class BackgroundCameraService : LifecycleService() {
     private var ipCameraUrl = ""
     private var mjpegStreamReader: MjpegStreamReader? = null
     private var isCameraActuallyRunning = false
+    private var isProcessingFrame = false
+    private var lastTimestampMs = -1L
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     // Bitmap buffer reutilizable para evitar allocación por frame
@@ -129,8 +131,10 @@ class BackgroundCameraService : LifecycleService() {
 
     private fun checkSchedule() {
         val enabled = PrefsManager.isScheduleEnabled(this)
+        Log.d("BackgroundCameraService", "checkSchedule() called. enabled=$enabled, isCameraActuallyRunning=$isCameraActuallyRunning")
         if (!enabled) {
             if (!isCameraActuallyRunning) {
+                Log.d("BackgroundCameraService", "Schedule disabled. Starting camera 24/7.")
                 startCamera()
                 updateNotification("IA Gestos Activa", "Analizando cámara 24/7...")
             }
@@ -231,10 +235,12 @@ class BackgroundCameraService : LifecycleService() {
             .setMinHandPresenceConfidence(PrefsManager.getHandPresenceConfidence(this))
             .setMinTrackingConfidence(PrefsManager.getTrackingConfidence(this))
             .setResultListener { result, _ ->
+                isProcessingFrame = false
                 CameraSharedState.lastHandResult = result
                 analyzeGestures()
             }
             .setErrorListener { error ->
+                isProcessingFrame = false
                 Log.e("MediaPipe", "Error in hand: ${error.message}")
             }
             .build()
@@ -277,6 +283,7 @@ class BackgroundCameraService : LifecycleService() {
     }
 
     private fun startCamera() {
+        Log.d("BackgroundCameraService", "startCamera() called. cameraMode=$cameraMode, ipCameraUrl=$ipCameraUrl")
         isCameraActuallyRunning = true
         mjpegStreamReader?.stop()
         mjpegStreamReader = null
@@ -284,10 +291,12 @@ class BackgroundCameraService : LifecycleService() {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
 
         cameraProviderFuture.addListener({
+            Log.d("BackgroundCameraService", "cameraProviderFuture listener executing.")
             val cameraProvider: ProcessCameraProvider = cameraProviderFuture.get()
             cameraProvider.unbindAll()
 
             if (cameraMode == 2) {
+                Log.d("BackgroundCameraService", "Using Wi-Fi Camera mode. URL: $ipCameraUrl")
                 if (ipCameraUrl.isNotEmpty()) {
                     mjpegStreamReader = MjpegStreamReader(ipCameraUrl) { bitmap ->
                         processBitmap(bitmap)
@@ -313,10 +322,19 @@ class BackgroundCameraService : LifecycleService() {
                 .build()
                 .also {
                     it.setAnalyzer(cameraExecutor) { imageProxy ->
-                        Log.d("CameraX", "Frame: ${imageProxy.width}x${imageProxy.height}")
                         processImageProxy(imageProxy)
                     }
                 }
+
+            val preview = androidx.camera.core.Preview.Builder()
+                .setResolutionSelector(resolutionSelector)
+                .build()
+            
+            serviceScope.launch {
+                com.example.android.feature.ai.data.state.CameraSharedState.uiSurfaceProvider.collect { surfaceProvider ->
+                    preview.setSurfaceProvider(surfaceProvider)
+                }
+            }
 
             val cameraSelector = if (cameraMode == 0) {
                 CameraSelector.DEFAULT_FRONT_CAMERA
@@ -325,9 +343,11 @@ class BackgroundCameraService : LifecycleService() {
             }
 
             try {
+                Log.d("BackgroundCameraService", "Binding CameraX to lifecycle... cameraSelector=${if(cameraMode==0) "Front" else "Back"}")
                 cameraProvider.bindToLifecycle(
-                    this, cameraSelector, imageAnalyzer
+                    this, cameraSelector, preview, imageAnalyzer
                 )
+                Log.d("BackgroundCameraService", "CameraX bound successfully.")
             } catch (exc: Exception) {
                 Log.e("CameraX", "Fallo al vincular casos de uso", exc)
             }
@@ -348,20 +368,15 @@ class BackgroundCameraService : LifecycleService() {
     }
 
     private fun processImageProxy(imageProxy: ImageProxy) {
-        // Reutilizar bitmap buffer si las dimensiones coinciden
-        val currentBuffer = bitmapBuffer
-        if (currentBuffer == null || currentBuffer.width != imageProxy.width || currentBuffer.height != imageProxy.height) {
-            bitmapBuffer = Bitmap.createBitmap(
-                imageProxy.width,
-                imageProxy.height,
-                Bitmap.Config.ARGB_8888
-            )
+        try {
+            val bitmap = imageProxy.toBitmap()
+            bitmap.setHasAlpha(false) // Ignorar el canal alpha por si es 0 (transparente)
+            processBitmap(bitmap, imageProxy.imageInfo.rotationDegrees)
+        } catch (e: Exception) {
+            Log.e("BackgroundCameraService", "Error extracting bitmap from ImageProxy", e)
+        } finally {
+            imageProxy.close()
         }
-        val buffer = bitmapBuffer!!
-        val rotationDegrees = imageProxy.imageInfo.rotationDegrees
-        imageProxy.use { buffer.copyPixelsFromBuffer(imageProxy.planes[0].buffer) }
-
-        processBitmap(buffer, rotationDegrees)
     }
 
     private fun processBitmap(bitmap: Bitmap, rotationDegrees: Int = 0) {
@@ -393,18 +408,27 @@ class BackgroundCameraService : LifecycleService() {
         // Ya está rotado (y en espejo), así que las coordenadas de los landmarks 
         // coincidirán perfectamente con la vista, y el handedness será el esperado.
         val mpImage = BitmapImageBuilder(mediaPipeBitmap).build()
-        val timestamp = System.currentTimeMillis()
+        var timestamp = System.currentTimeMillis()
+        if (timestamp <= lastTimestampMs) {
+            timestamp = lastTimestampMs + 1
+        }
+        lastTimestampMs = timestamp
         val processingOptions = ImageProcessingOptions.builder().build() // Sin rotación adicional
+        
+        CameraSharedState.imageWidth = displayBitmap.width
+        CameraSharedState.imageHeight = displayBitmap.height
+        CameraSharedState.latestBitmap = displayBitmap
+        CameraSharedState.updateUiState()
+
+        if (isProcessingFrame) return
+        isProcessingFrame = true
         
         try {
             handLandmarker?.detectAsync(mpImage, processingOptions, timestamp)
         } catch (e: Exception) {
+            isProcessingFrame = false
             Log.e("MediaPipe", "Error al procesar bitmap: ${e.message}")
         }
-
-        CameraSharedState.imageWidth = displayBitmap.width
-        CameraSharedState.imageHeight = displayBitmap.height
-        CameraSharedState.latestBitmap = displayBitmap
     }
 
     override fun onDestroy() {
