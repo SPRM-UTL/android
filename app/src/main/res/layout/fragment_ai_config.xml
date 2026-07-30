@@ -1,71 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F7FBFD">
+    android:background="#F7FBFD"
+    android:fillViewport="true">
 
-    <TextView
-        android:id="@+id/tvHeader"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:text="Gestos y Movimientos Reconocidos"
-        android:textColor="#073F4C"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:orientation="vertical"
+        android:padding="24dp">
 
-    <TextView
-        android:id="@+id/tvSubHeader"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="4dp"
-        android:text="Selecciona cuáles gestos deseas que la IA detecte y cuáles ignorar."
-        android:textColor="#597A85"
-        android:textSize="14sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvHeader" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Fuente de la cámara"
+            android:textColor="#6F7E8E"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp"/>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvGestosConfig"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:clipToPadding="false"
-        android:paddingBottom="88dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvSubHeader"
-        tools:listitem="@layout/item_catalogo_gesto" />
+        <RadioGroup
+            android:id="@+id/rgCameraMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="24dp">
 
-    <ProgressBar
-        android:id="@+id/progressBarConfig"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+            <RadioButton
+                android:id="@+id/rbCamFrontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Cámara Frontal"
+                android:textSize="16sp"
+                android:textColor="#073F4C"
+                android:paddingVertical="8dp"/>
 
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/fabSaveConfig"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:text="Guardar Configuración"
-        app:icon="@drawable/save"
-        app:backgroundTint="#01A6A0"
-        app:iconTint="@android:color/white"
-        android:textColor="@android:color/white"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+            <RadioButton
+                android:id="@+id/rbCamTrasera"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Cámara Trasera"
+                android:textSize="16sp"
+                android:textColor="#073F4C"
+                android:paddingVertical="8dp"/>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+            <RadioButton
+                android:id="@+id/rbCamWifi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Cámara Wi-Fi IP"
+                android:textSize="16sp"
+                android:textColor="#073F4C"
+                android:paddingVertical="8dp"/>
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ajustes Visuales de la Cámara"
+            android:textColor="#6F7E8E"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp"/>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchShowLandmarks"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mostrar Puntos del Cuerpo (Landmarks)"
+            android:textSize="16sp"
+            android:textColor="#073F4C"
+            android:paddingVertical="8dp"
+            app:thumbTint="@color/teal_primary"
+            app:trackTint="#D7E7EA"/>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchShowAction"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mostrar Combo/Acción Actual"
+            android:textSize="16sp"
+            android:textColor="#073F4C"
+            android:paddingVertical="8dp"
+            android:layout_marginBottom="24dp"
+            app:thumbTint="@color/teal_primary"
+            app:trackTint="#D7E7EA"/>
+
+        <Button
+            android:id="@+id/btnHorario"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="Configurar Horario"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            style="@style/Widget.MaterialComponents.Button"
+            app:backgroundTint="@color/teal_primary"
+            android:textColor="#FFFFFF"
+            app:cornerRadius="12dp"
+            android:layout_marginBottom="8dp"/>
+
+        <Button
+            android:id="@+id/btnResetWifi"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="Olvidar Red Wi-Fi de la Cámara"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            style="@style/Widget.MaterialComponents.Button"
+            app:backgroundTint="#E53935"
+            android:textColor="#FFFFFF"
+            app:cornerRadius="12dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"/>
+
+    </LinearLayout>
+</ScrollView>

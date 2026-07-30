@@ -62,12 +62,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            style="@style/Widget.Custom.TextInputLayout"
             app:hintEnabled="false"
-            app:boxBackgroundMode="outline"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
             app:startIconDrawable="@drawable/wifi">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -75,6 +71,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="Ej. MiRed_2.4G"
+                android:textColor="#212121"
                 android:inputType="text"
                 android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -93,13 +90,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            style="@style/Widget.Custom.TextInputLayout"
             app:hintEnabled="false"
-            app:boxBackgroundMode="outline"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
             app:passwordToggleEnabled="true"
+            app:passwordToggleTint="@color/teal_primary"
             app:startIconDrawable="@drawable/lock">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -107,18 +101,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="Ingresa la contraseña"
+                android:textColor="#212121"
                 android:inputType="textPassword"
                 android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/cbDialogMostrarContrasena"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Mostrar contraseña"
-            android:textColor="#212121"
-            app:buttonTint="@color/teal_primary"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDialogGuardar"
@@ -127,6 +113,7 @@
             android:layout_marginTop="16dp"
             android:text="Guardar datos Wi-Fi"
             android:textAllCaps="false"
+            android:textColor="#FFFFFF"
             android:textSize="16sp"
             app:backgroundTint="@color/teal_primary"
             app:cornerRadius="12dp"/>

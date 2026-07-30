@@ -459,17 +459,20 @@ class EspConfigActivity : AppCompatActivity() {
         when (paso) {
             1 -> {
                 btnSiguiente.text = "Siguiente"
+                btnSiguiente.setTextColor(android.graphics.Color.WHITE)
                 btnSiguiente.setIconResource(R.drawable.arrow_right)
                 btnSiguiente.icon?.let { btnSiguiente.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_END }
                 btnSiguiente.isEnabled = isConnected
             }
             2 -> {
                 btnSiguiente.text = "Siguiente"
+                btnSiguiente.setTextColor(android.graphics.Color.WHITE)
                 btnSiguiente.setIconResource(R.drawable.arrow_right)
                 btnSiguiente.isEnabled = true
             }
             3 -> {
                 btnSiguiente.text = "Enviar configuración"
+                btnSiguiente.setTextColor(android.graphics.Color.WHITE)
                 btnSiguiente.icon = null
                 btnSiguiente.isEnabled = true
             }

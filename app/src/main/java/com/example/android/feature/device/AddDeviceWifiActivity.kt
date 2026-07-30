@@ -326,7 +326,6 @@ class AddDeviceWifiActivity : AppCompatActivity() {
 
         val etSsid = view.findViewById<TextInputEditText>(R.id.etDialogSsid)
         val etPassword = view.findViewById<TextInputEditText>(R.id.etDialogPassword)
-        val cbMostrarContrasena = view.findViewById<MaterialCheckBox>(R.id.cbDialogMostrarContrasena)
         val btnDialogGuardar = view.findViewById<MaterialButton>(R.id.btnDialogGuardar)
 
         etSsid.setText(ssid)
@@ -336,15 +335,6 @@ class AddDeviceWifiActivity : AppCompatActivity() {
             etPassword.requestFocus()
         } else {
             etSsid.requestFocus()
-        }
-
-        cbMostrarContrasena.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) {
-                etPassword.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            } else {
-                etPassword.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            }
-            etPassword.setSelection(etPassword.text?.length ?: 0)
         }
 
         btnDialogGuardar.setOnClickListener {

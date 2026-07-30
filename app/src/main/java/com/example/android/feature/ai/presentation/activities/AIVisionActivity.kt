@@ -67,7 +67,7 @@ class AIVisionActivity : AppCompatActivity() {
         TabLayoutMediator(tabLayout, viewPager) { tab, position ->
             tab.text = when (position) {
                 0 -> "Monitor"
-                1 -> "Config"
+                1 -> "Información y Ajustes"
                 else -> "Tab $position"
             }
         }.attach()

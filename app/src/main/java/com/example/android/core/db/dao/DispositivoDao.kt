@@ -43,4 +43,7 @@ interface DispositivoDao {
 
     @Query("DELETE FROM dispositivos")
     suspend fun deleteAllDispositivos(): Int
+
+    @Query("SELECT ip_address FROM dispositivos WHERE tipo LIKE '%amara%' AND ip_address IS NOT NULL AND ip_address != '' LIMIT 1")
+    suspend fun getIpCamaraDisponible(): String?
 }

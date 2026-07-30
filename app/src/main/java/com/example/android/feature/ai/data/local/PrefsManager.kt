@@ -40,6 +40,11 @@ object PrefsManager {
         val em = getEndMinute(context).toString().padStart(2, '0')
         return "$sh:$sm - $eh:$em"
     }
+
+    private const val KEY_CAMERA_MODE = "camera_mode"
+
+    fun getCameraMode(context: Context): Int = getPrefs(context).getInt(KEY_CAMERA_MODE, 0)
+    fun setCameraMode(context: Context, mode: Int) = getPrefs(context).edit().putInt(KEY_CAMERA_MODE, mode).apply()
     
     private const val KEY_SHOW_LANDMARKS = "show_landmarks"
     private const val KEY_SHOW_ACTION = "show_action"

@@ -134,6 +134,9 @@ class HomeFragment : Fragment() {
 
     private fun iniciarPollingEstadoRed() {
         pollingJob?.cancel()
+        
+        tvRedEstado.text = "Comprobando conexión..."
+
         pollingJob = viewLifecycleOwner.lifecycleScope.launch {
             while (true) {
                 verificarEstadoDispositivos()
