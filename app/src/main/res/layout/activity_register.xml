@@ -191,7 +191,6 @@
                 android:id="@+id/btnCrearCuenta"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:layout_marginBottom="20dp"
                 android:text="Registrarse"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
@@ -200,6 +199,26 @@
                 app:backgroundTint="@color/teal_primary"
                 app:cornerRadius="16dp"
                 app:elevation="2dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGoogleRegister"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="20dp"
+                android:text="Registrarse con Google"
+                android:textColor="#333333"
+                android:textAllCaps="false"
+                app:backgroundTint="@android:color/white"
+                app:cornerRadius="16dp"
+                app:icon="@drawable/ic_google"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="24dp"
+                app:iconTint="@null"
+                app:strokeColor="#e2e8f0"
+                app:strokeWidth="1.5dp" />
 
             <!-- Espacio flexible idéntico al Login -->
             <Space
