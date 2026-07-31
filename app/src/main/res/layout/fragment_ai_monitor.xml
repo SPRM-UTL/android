@@ -129,7 +129,7 @@
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
 
-            <com.example.android.feature.ai.presentation.views.OverlayView
+            <com.utl.sprm.feature.ai.presentation.views.OverlayView
                 android:id="@+id/overlayView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />

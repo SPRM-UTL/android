@@ -5,10 +5,11 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
     alias(libs.plugins.compose.compiler)
+    id("com.google.gms.google-services")
 }
 
 android {
-    namespace = "com.example.android"
+    namespace = "com.utl.sprm"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -16,7 +17,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.android"
+        applicationId = "com.utl.sprm"
         minSdk = 29
         targetSdk = 36
         versionCode = 1
@@ -143,4 +144,11 @@ dependencies {
     // MPAndroidChart
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
     implementation("androidx.gridlayout:gridlayout:1.0.0")
+
+    // Google Sign-In
+    implementation("com.google.android.gms:play-services-auth:21.0.0")
+
+    // Firebase
+    implementation(platform("com.google.firebase:firebase-bom:34.16.0"))
+    implementation("com.google.firebase:firebase-analytics")
 }
