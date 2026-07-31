@@ -86,6 +86,8 @@ class MainActivity : AppCompatActivity() {
             } catch (e: ApiException) {
                 Snackbars.error(findViewById(android.R.id.content), "Error en Google Sign In: ${e.statusCode}", Snackbar.LENGTH_SHORT).show()
             }
+        } else {
+            Snackbars.error(findViewById(android.R.id.content), "Google Sign In cancelado o falló (Código: ${result.resultCode})", Snackbar.LENGTH_SHORT).show()
         }
     }
 
