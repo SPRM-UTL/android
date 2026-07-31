@@ -41,8 +41,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.example.android.core.db.init.AppDatabase
-import com.example.android.core.network.client.RetrofitClient
+import com.utl.sprm.core.db.init.AppDatabase
+import com.utl.sprm.core.network.client.RetrofitClient
 
 class AIMonitorFragment : Fragment() {
 
