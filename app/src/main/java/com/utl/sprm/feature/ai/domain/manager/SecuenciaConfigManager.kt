@@ -255,13 +255,23 @@ object SecuenciaConfigManager {
             nombre = combo.name.ifBlank { "Nuevo Combo" },
             identificadorIa = 0,
             nivelConfianzaMinimo = 0.5,
-            tipoDisparadorNombre = if (combo.fraseVozActivadora != null && combo.activador == null && combo.pasos.isEmpty()) "VOZ" else "COMBO",
+            tipoDisparadorNombre = getAccionNombre(combo),
             aparatoId = combo.aparatoId,
             contactoOutlet = combo.contactoOutlet,
             icono = combo.icono,
             pasos = pasosList,
             fraseVozActivadora = combo.fraseVozActivadora
         )
+    }
+
+    private fun getAccionNombre(combo: Combo): String {
+        val actionPrefix = combo.accionVinculada?.split(" ")?.firstOrNull()?.uppercase()
+        return when (actionPrefix) {
+            "ENCENDER" -> "Encender"
+            "APAGAR" -> "Apagar"
+            "ALTERNAR" -> "Alternar Estado"
+            else -> if (combo.fraseVozActivadora != null && combo.activador == null && combo.pasos.isEmpty()) "VOZ" else "COMBO"
+        }
     }
 
     fun gestoToCombo(gesto: Gesto): Combo {
