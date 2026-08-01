@@ -26,14 +26,16 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/layoutNombreCasa"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Custom.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:hint="Nombre de la casa">
+            android:hint="Nombre de la casa"
+            app:startIconDrawable="@drawable/lucide_home">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etNombreCasa"
+                style="@style/Widget.Custom.TextInputEditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textCapWords" />
@@ -59,7 +61,11 @@
                 android:id="@+id/btnConfirm"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textColor="@color/white"
+                android:textStyle="bold"
                 app:backgroundTint="@color/teal_primary"
+                app:cornerRadius="10dp"
+                app:elevation="4dp"
                 android:text="Crear" />
 
         </LinearLayout>

@@ -159,8 +159,15 @@ class HomeFragment : Fragment() {
 
     private fun iniciarPollingEstadoRed() {
         pollingJob?.cancel()
-        
-        tvRedEstado.text = "Comprobando conexión..."
+
+        // Mostrar el último estado conocido inmediatamente (sin parpadear con "Comprobando...")
+        val cache = requireContext().getSharedPreferences("CameraStatusCache", Context.MODE_PRIVATE)
+        val lastKnown = cache.getInt("camera_status", -1) // -1=sin dato, 0=offline, 1=online
+        when (lastKnown) {
+            1 -> actualizarUiEstadoRed(true)
+            0 -> actualizarUiEstadoRed(false)
+            else -> tvRedEstado.text = "Comprobando conexión..." // Solo la primera vez
+        }
 
         pollingJob = viewLifecycleOwner.lifecycleScope.launch {
             while (true) {
@@ -235,6 +242,19 @@ class HomeFragment : Fragment() {
                     dispositivos.forEach { db.dispositivoDao().insertDispositivo(it) }
                 }
                 deviceAdapter.sincronizarEstadosDesdeDispositivos(dispositivos)
+
+                val espConfigPrefs = requireContext().getSharedPreferences("EspConfigPrefs", Context.MODE_PRIVATE)
+                val savedMac = espConfigPrefs.getString("saved_mac_address", "") ?: ""
+                if (savedMac.isBlank()) {
+                    val camara = dispositivos.firstOrNull { d ->
+                        d.tipo?.contains("cam", ignoreCase = true) == true ||
+                        d.tipo?.equals("ESP32-CAM", ignoreCase = true) == true
+                    }
+                    val mac = camara?.macBluetooth
+                    if (!mac.isNullOrBlank()) {
+                        espConfigPrefs.edit().putString("saved_mac_address", mac).apply()
+                    }
+                }
             }
         } catch (_: Exception) {
         }
@@ -726,7 +746,7 @@ class HomeFragment : Fragment() {
 
                                 // 2. Transformar gestos a objetos Combo
                                 val combosConvertidos = gestos.map { gesto ->
-                                    SecuenciaConfigManager.gestoToCombo(gesto)
+                                    SecuenciaConfigManager.gestoToCombo(gesto, dispositivos)
                                 }
 
                                 // 3. Guardar en la tabla 'combos' (ComboEntity)
@@ -757,6 +777,10 @@ class HomeFragment : Fragment() {
     }
 
     private fun actualizarUiEstadoRed(isConnected: Boolean) {
+        // Guardar el último estado para mostrarlo inmediatamente en próximas visitas
+        requireContext().getSharedPreferences("CameraStatusCache", Context.MODE_PRIVATE)
+            .edit().putInt("camera_status", if (isConnected) 1 else 0).apply()
+
         if (isConnected) {
             tvRedEstado.text = "Cámara en línea"
             tvRedEstado.setTextColor(requireContext().getColor(R.color.teal_primary))

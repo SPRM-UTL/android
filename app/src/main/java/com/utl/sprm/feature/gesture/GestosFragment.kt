@@ -10,11 +10,13 @@ import com.utl.sprm.R
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -27,6 +29,11 @@ import coil.load
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.utl.sprm.core.db.init.AppDatabase
+import com.utl.sprm.core.network.client.RetrofitClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 import java.util.UUID
 import com.utl.sprm.feature.profile.ProfileActivity
@@ -39,6 +46,11 @@ class GestosFragment : Fragment() {
     private lateinit var adapter: GestosAdminAdapter
     private lateinit var rvGestos: RecyclerView
     private lateinit var ivProfileGestos: ImageView
+    private lateinit var tvVisionEstado: TextView
+    private lateinit var iconVision: ImageView
+    private lateinit var iconVisionContainer: MaterialCardView
+
+    private var pollingJob: kotlinx.coroutines.Job? = null
 
     private val createGestoLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -56,6 +68,13 @@ class GestosFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_gestos, container, false)
 
         ivProfileGestos = view.findViewById(R.id.ivProfileGestos)
+        tvVisionEstado = view.findViewById(R.id.tvVisionEstado)
+        iconVision = view.findViewById(R.id.iconVision)
+        iconVisionContainer = view.findViewById(R.id.iconVisionContainer)
+
+        // Inicializar color de icono
+        iconVision.imageTintList = ColorStateList.valueOf(requireContext().getColor(R.color.white))
+
         cargarFotoPerfil()
 
         view.findViewById<View>(R.id.profileCircle)?.setOnClickListener {
@@ -158,6 +177,89 @@ class GestosFragment : Fragment() {
             val combos = SecuenciaConfigManager.loadCombos(requireContext())
             adapter.combos = combos.toMutableList()
             adapter.notifyDataSetChanged()
+        }
+        iniciarPollingEstadoRed()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        pollingJob?.cancel()
+    }
+
+    private fun iniciarPollingEstadoRed() {
+        pollingJob?.cancel()
+
+        // Mostrar último estado conocido de inmediato (sin texto de "Comprobando...")
+        val cache = requireContext().getSharedPreferences("CameraStatusCache", Context.MODE_PRIVATE)
+        val lastKnown = cache.getInt("camera_status", -1)
+        when (lastKnown) {
+            1 -> actualizarUiEstadoRed(true)
+            0 -> actualizarUiEstadoRed(false)
+            // Si es la primera vez, no mostramos nada extra; el poll lo actualizará
+        }
+
+        pollingJob = viewLifecycleOwner.lifecycleScope.launch {
+            // Auto-recuperar MAC si no está guardada
+            val espConfigPrefs = requireContext().getSharedPreferences("EspConfigPrefs", Context.MODE_PRIVATE)
+            val savedMac = espConfigPrefs.getString("saved_mac_address", "") ?: ""
+            if (savedMac.isBlank()) {
+                try {
+                    val sharedPref = requireContext().getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
+                    val token = sharedPref.getString("apiToken", "") ?: ""
+                    val response = RetrofitClient.deviceService.getDispositivos("Bearer $token")
+                    if (response.isSuccessful) {
+                        val dispositivos = response.body()?.data ?: emptyList()
+                        val camara = dispositivos.firstOrNull { d ->
+                            d.tipo?.contains("cam", ignoreCase = true) == true ||
+                            d.tipo?.equals("ESP32-CAM", ignoreCase = true) == true
+                        }
+                        val mac = camara?.macBluetooth
+                        if (!mac.isNullOrBlank()) {
+                            espConfigPrefs.edit().putString("saved_mac_address", mac).apply()
+                        }
+                    }
+                } catch (_: Exception) { }
+            }
+
+            // Polling de estado
+            while (true) {
+                verificarEstadoRed()
+                delay(5000)
+            }
+        }
+    }
+
+    private suspend fun verificarEstadoRed() {
+        try {
+            val response = RetrofitClient.deviceService.getWsStatusAll()
+            if (response.isSuccessful) {
+                val macs = response.body()?.connectedDevices ?: emptyList()
+                val espConfigPrefs = requireContext().getSharedPreferences("EspConfigPrefs", Context.MODE_PRIVATE)
+                val savedMac = espConfigPrefs.getString("saved_mac_address", "") ?: ""
+                val isConnected = savedMac.isNotBlank() && macs.any { it.equals(savedMac, ignoreCase = true) }
+                actualizarUiEstadoRed(isConnected)
+            } else {
+                actualizarUiEstadoRed(false)
+            }
+        } catch (_: Exception) {
+            actualizarUiEstadoRed(false)
+        }
+    }
+
+    private fun actualizarUiEstadoRed(isConnected: Boolean) {
+        if (!isAdded) return
+        // Guardar último estado conocido para mostrarlo instantáneamente en próximas visitas
+        requireContext().getSharedPreferences("CameraStatusCache", Context.MODE_PRIVATE)
+            .edit().putInt("camera_status", if (isConnected) 1 else 0).apply()
+
+        if (isConnected) {
+            tvVisionEstado.text = "Cámara en línea"
+            tvVisionEstado.setTextColor(requireContext().getColor(R.color.teal_primary))
+            iconVisionContainer.setCardBackgroundColor(requireContext().getColor(R.color.teal_primary))
+        } else {
+            tvVisionEstado.text = "Cámara desconectada"
+            tvVisionEstado.setTextColor(requireContext().getColor(R.color.text_grey))
+            iconVisionContainer.setCardBackgroundColor(requireContext().getColor(R.color.text_grey))
         }
     }
 

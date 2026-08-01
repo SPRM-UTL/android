@@ -8,6 +8,7 @@ import com.utl.sprm.core.db.models.ComboEntity
 import com.utl.sprm.core.db.models.Gesto
 import com.utl.sprm.core.db.models.GestoPaso
 import com.utl.sprm.core.db.init.AppDatabase
+import com.utl.sprm.core.db.models.Dispositivo
 import com.utl.sprm.core.network.client.RetrofitClient
 import org.json.JSONArray
 import org.json.JSONObject
@@ -274,7 +275,7 @@ object SecuenciaConfigManager {
         }
     }
 
-    fun gestoToCombo(gesto: Gesto): Combo {
+    fun gestoToCombo(gesto: Gesto, dispositivos: List<Dispositivo>? = null): Combo {
         val combo = Combo(
             id = UUID.randomUUID().toString(),
             name = gesto.nombre.orEmpty().ifBlank { "Nuevo Combo" },
@@ -298,14 +299,28 @@ object SecuenciaConfigManager {
             }
         }
 
+        // Reconstruir accion desde tipoDisparadorNombre del backend
         if (gesto.aparatoId != null) {
             val canal = gesto.contactoOutlet ?: 1
-            combo.accionVinculada = if (canal > 1) {
-                "Velocidad $canal · Dispositivo #${gesto.aparatoId}"
-            } else {
-                "Encender · Dispositivo #${gesto.aparatoId}"
+            val accionNombre = gesto.tipoDisparadorNombre?.uppercase() ?: "ENCENDER"
+            combo.accionEncendido = when {
+                accionNombre.contains("APAGAR") -> false
+                accionNombre.contains("ALTERNAR") -> null  // null = toggle
+                else -> true  // Encender por defecto
             }
-            combo.accionEncendido = true
+            val verbo = when {
+                accionNombre.contains("APAGAR") -> "Apagar"
+                accionNombre.contains("ALTERNAR") -> "Alternar"
+                else -> "Encender"
+            }
+            
+            val nombreDispositivo = dispositivos?.find { it.id == gesto.aparatoId }?.nombre ?: "Dispositivo #${gesto.aparatoId}"
+            
+            combo.accionVinculada = if (canal > 1) {
+                "$verbo · Velocidad $canal · $nombreDispositivo"
+            } else {
+                "$verbo · $nombreDispositivo"
+            }
         }
 
         return combo
