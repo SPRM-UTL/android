@@ -45,7 +45,7 @@
                 android:layout_marginTop="8dp"
                 android:text="Vamos a configurar tu primer espacio para que puedas empezar a controlar tus dispositivos."
                 android:textAlignment="center"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="#555F6D"
                 android:textSize="16sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -74,15 +74,21 @@
                     app:tint="?attr/colorPrimary" />
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.Custom.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    app:boxCornerRadiusTopStart="24dp"
+                    app:boxCornerRadiusTopEnd="24dp"
+                    app:boxCornerRadiusBottomStart="24dp"
+                    app:boxCornerRadiusBottomEnd="24dp"
                     android:hint="Nombre de tu Casa">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etNombreCasa"
+                        style="@style/Widget.Custom.TextInputEditText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:textColor="@color/black"
                         android:inputType="textCapWords" />
 
                 </com.google.android.material.textfield.TextInputLayout>
@@ -92,7 +98,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Ej: Mi Casa, Oficina, Casa de Playa"
-                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textColor="#555F6D"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -119,15 +125,21 @@
                     app:tint="?attr/colorPrimary" />
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.Custom.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    app:boxCornerRadiusTopStart="24dp"
+                    app:boxCornerRadiusTopEnd="24dp"
+                    app:boxCornerRadiusBottomStart="24dp"
+                    app:boxCornerRadiusBottomEnd="24dp"
                     android:hint="Nombre de la Habitación">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etNombreHabitacion"
+                        style="@style/Widget.Custom.TextInputEditText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:textColor="@color/black"
                         android:inputType="textCapWords" />
 
                 </com.google.android.material.textfield.TextInputLayout>
@@ -137,7 +149,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Ej: Sala de estar, Dormitorio Principal, Cocina"
-                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textColor="#555F6D"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -163,6 +175,9 @@
                 android:layout_marginEnd="24dp"
                 android:layout_marginTop="40dp"
                 android:text="Siguiente"
+                android:textColor="#FFFFFF"
+                app:backgroundTint="?attr/colorPrimary"
+                app:cornerRadius="24dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/layoutStep1"

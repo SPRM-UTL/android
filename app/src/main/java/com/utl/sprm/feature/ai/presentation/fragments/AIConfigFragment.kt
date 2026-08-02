@@ -72,14 +72,18 @@ class AIConfigFragment : Fragment() {
     }
 
     private fun checkWifiCameraStatus() {
+        rbCamWifi.text = "Cámara Wi-Fi IP (Buscando...)"
+        rbCamWifi.isEnabled = false
+        btnResetWifi.visibility = View.GONE
+
         viewLifecycleOwner.lifecycleScope.launch {
             var cameraExists = false
-            var knownIp = false
+            var isOnline = false
             
             withContext(Dispatchers.IO) {
                 val db = AppDatabase.getDatabase(requireContext())
                 val prefs = requireContext().getSharedPreferences("EspConfigPrefs", android.content.Context.MODE_PRIVATE)
-                val savedIp = prefs.getString("saved_device_ip", "")
+                var foundIp = prefs.getString("saved_device_ip", "") ?: ""
                 
                 val camerasInDb = db.dispositivoDao().getAllDispositivosOnce().filter {
                     val tipo = it.tipo?.lowercase() ?: ""
@@ -87,22 +91,42 @@ class AIConfigFragment : Fragment() {
                 }
                 
                 cameraExists = camerasInDb.isNotEmpty()
-                knownIp = !savedIp.isNullOrEmpty() || camerasInDb.any { !it.ipAddress.isNullOrEmpty() }
+                
+                if (foundIp.isEmpty()) {
+                    foundIp = camerasInDb.firstOrNull { !it.ipAddress.isNullOrEmpty() }?.ipAddress ?: ""
+                }
+                
+                if (foundIp.isNotEmpty()) {
+                    try {
+                        val url = java.net.URL("http://$foundIp/")
+                        val urlConnection = url.openConnection() as java.net.HttpURLConnection
+                        urlConnection.requestMethod = "GET"
+                        urlConnection.connectTimeout = 1500
+                        urlConnection.readTimeout = 1500
+                        
+                        if (urlConnection.responseCode == 200) {
+                            isOnline = true
+                        }
+                        urlConnection.disconnect()
+                    } catch (e: Exception) {
+                        isOnline = false
+                    }
+                }
             }
             
-            if (!cameraExists) {
+            if (!cameraExists || !isOnline) {
                 rbCamWifi.isEnabled = false
                 rbCamWifi.text = "Cámara Wi-Fi IP (No configurada)"
                 btnResetWifi.visibility = View.GONE
+                
+                if (rbCamWifi.isChecked) {
+                    rbCamFrontal.isChecked = true
+                    PrefsManager.setCameraMode(requireContext(), 0)
+                }
             } else {
                 rbCamWifi.isEnabled = true
-                if (knownIp) {
-                    rbCamWifi.text = "Cámara Wi-Fi IP"
-                    btnResetWifi.visibility = View.VISIBLE
-                } else {
-                    rbCamWifi.text = "Cámara Wi-Fi IP (Sin IP)"
-                    btnResetWifi.visibility = View.GONE
-                }
+                rbCamWifi.text = "Cámara Wi-Fi IP"
+                btnResetWifi.visibility = View.VISIBLE
             }
         }
     }
@@ -191,6 +215,12 @@ class AIConfigFragment : Fragment() {
                     tipo.contains("cam") || tipo.contains("ámara") || tipo.contains("amara")
                 }
                 for (camera in camerasInDb) {
+                    if (!camera.macBluetooth.isNullOrEmpty()) {
+                        try {
+                            RetrofitClient.deviceService.enviarComandoWebSocket("RESET_WIFI", camera.macBluetooth)
+                        } catch (e: Exception) {
+                        }
+                    }
                     if (!camera.ipAddress.isNullOrEmpty()) {
                         db.dispositivoDao().insertDispositivo(camera.copy(ipAddress = ""))
                     }
