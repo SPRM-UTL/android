@@ -24,19 +24,43 @@ object GestureActionExecutor {
         val encendido = resolveTargetState(aparatoId, combo.accionEncendido, combo.contactoOutlet)
         return withContext(Dispatchers.IO) {
             try {
-                val response = if (combo.contactoOutlet != null && combo.contactoOutlet!! >= 1 && combo.contactoOutlet!! <= 4) {
-                    Log.i(TAG, "Combo '${combo.name}' → multisocket outlet ${combo.contactoOutlet}")
-                    RetrofitClient.deviceService.toggleAparatoContacto(aparatoId, combo.contactoOutlet!!, encendido)
+                val db = AppDatabase.getDatabase(context)
+                val dispositivo = db.dispositivoDao().getDispositivoById(aparatoId)
+                var estadoConfirmado = encendido
+
+                if (dispositivo != null && (dispositivo.metodoVinculacion == "WIFI" || dispositivo.metodoVinculacion == "LAN") && !dispositivo.ipAddress.isNullOrEmpty()) {
+                    Log.i(TAG, "Combo '${combo.name}' → dispositivo WIFI/LAN local, enviando TCP a ${dispositivo.ipAddress}:5577")
+                    val socketClient = com.utl.sprm.core.network.client.SocketClient { }
+                    val command = if (encendido) {
+                        byteArrayOf(0x71.toByte(), 0x23.toByte(), 0x0f.toByte(), 0x33.toByte())
+                    } else {
+                        byteArrayOf(0x71.toByte(), 0x24.toByte(), 0x0f.toByte(), 0x34.toByte())
+                    }
+                    socketClient.sendTcpCommandBytes(dispositivo.ipAddress, 5577, command)
+                    
+                    val prefs = context.getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
+                    val token = prefs.getString("apiToken", "") ?: ""
+                    val request = com.utl.sprm.core.network.api.EstadoLocalRequest(encendido)
+                    try {
+                        RetrofitClient.deviceService.setEstadoLocal("Bearer $token", aparatoId, request)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error reportando estado WIFI al backend", e)
+                    }
                 } else {
-                    RetrofitClient.deviceService.toggleAparato(aparatoId, encendido, combo.backendGestoId)
+                    val response = if (combo.contactoOutlet != null && combo.contactoOutlet!! >= 1 && combo.contactoOutlet!! <= 4) {
+                        Log.i(TAG, "Combo '${combo.name}' → multisocket outlet ${combo.contactoOutlet}")
+                        RetrofitClient.deviceService.toggleAparatoContacto(aparatoId, combo.contactoOutlet!!, encendido)
+                    } else {
+                        RetrofitClient.deviceService.toggleAparato(aparatoId, encendido, combo.backendGestoId)
+                    }
+
+                    if (!response.isSuccessful) {
+                        Log.w(TAG, "Toggle falló (${response.code()}) para aparato $aparatoId")
+                        return@withContext false
+                    }
+                    estadoConfirmado = response.body()?.estadoEncendido ?: encendido
                 }
 
-                if (!response.isSuccessful) {
-                    Log.w(TAG, "Toggle falló (${response.code()}) para aparato $aparatoId")
-                    return@withContext false
-                }
-
-                val estadoConfirmado = response.body()?.estadoEncendido ?: encendido
                 actualizarEstadoLocal(context, aparatoId, estadoConfirmado)
                 
                 val nombreDispositivo = obtenerNombreDispositivo(context, aparatoId)
@@ -108,12 +132,37 @@ object GestureActionExecutor {
         val encendido = resolveTargetState(aparatoId, null)
         return withContext(Dispatchers.IO) {
             try {
-                val response = RetrofitClient.deviceService.toggleAparato(aparatoId, encendido, gesto.id)
-                if (!response.isSuccessful) {
-                    Log.w(TAG, "Toggle por voz falló (${response.code()}) para aparato $aparatoId")
-                    return@withContext false
+                val db = AppDatabase.getDatabase(context)
+                val dispositivo = db.dispositivoDao().getDispositivoById(aparatoId)
+                var estadoConfirmado = encendido
+
+                if (dispositivo != null && (dispositivo.metodoVinculacion == "WIFI" || dispositivo.metodoVinculacion == "LAN") && !dispositivo.ipAddress.isNullOrEmpty()) {
+                    Log.i(TAG, "Gesto de voz '${gesto.nombre}' → dispositivo WIFI/LAN local, enviando TCP a ${dispositivo.ipAddress}:5577")
+                    val socketClient = com.utl.sprm.core.network.client.SocketClient { }
+                    val command = if (encendido) {
+                        byteArrayOf(0x71.toByte(), 0x23.toByte(), 0x0f.toByte(), 0x33.toByte())
+                    } else {
+                        byteArrayOf(0x71.toByte(), 0x24.toByte(), 0x0f.toByte(), 0x34.toByte())
+                    }
+                    socketClient.sendTcpCommandBytes(dispositivo.ipAddress, 5577, command)
+
+                    val prefs = context.getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
+                    val token = prefs.getString("apiToken", "") ?: ""
+                    val request = com.utl.sprm.core.network.api.EstadoLocalRequest(encendido)
+                    try {
+                        RetrofitClient.deviceService.setEstadoLocal("Bearer $token", aparatoId, request)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error reportando estado WIFI al backend", e)
+                    }
+                } else {
+                    val response = RetrofitClient.deviceService.toggleAparato(aparatoId, encendido, gesto.id)
+                    if (!response.isSuccessful) {
+                        Log.w(TAG, "Toggle por voz falló (${response.code()}) para aparato $aparatoId")
+                        return@withContext false
+                    }
+                    estadoConfirmado = response.body()?.estadoEncendido ?: encendido
                 }
-                val estadoConfirmado = response.body()?.estadoEncendido ?: encendido
+
                 actualizarEstadoLocal(context, aparatoId, estadoConfirmado)
 
                 val nombreDispositivo = obtenerNombreDispositivo(context, aparatoId)
