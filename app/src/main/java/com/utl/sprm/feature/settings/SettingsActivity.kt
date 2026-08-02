@@ -1,5 +1,4 @@
 package com.utl.sprm.feature.settings
-import com.utl.sprm.core.voice.VoiceConfigActivity
 
 import com.utl.sprm.R
 
@@ -152,10 +151,6 @@ class SettingsActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.btnAbout).setOnClickListener {
             Toast.makeText(this, "Manordomo v1.0.2 - Sistema de Control Domótico", Toast.LENGTH_LONG).show()
-        }
-
-        findViewById<View>(R.id.btnVoiceConfig).setOnClickListener {
-            startActivity(Intent(this, com.utl.sprm.core.voice.VoiceConfigActivity::class.java))
         }
     }
 }

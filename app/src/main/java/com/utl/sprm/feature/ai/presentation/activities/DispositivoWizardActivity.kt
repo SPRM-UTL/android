@@ -1,13 +1,17 @@
 package com.utl.sprm.feature.ai.presentation.activities
+
 import com.utl.sprm.feature.ai.presentation.adapters.DispositivoWizardAdapter
-import com.utl.sprm.feature.ai.presentation.activities.DispositivoWizardActivity
 import com.utl.sprm.feature.ai.presentation.adapters.DispositivoPagerAdapter
 import com.utl.sprm.core.db.init.AppDatabase
 import com.utl.sprm.core.util.TipoDispositivoUtils
 
+// Importación a la pantalla de selección de tipo de dispositivo
+import com.utl.sprm.feature.device.SelectTypeDevice
+
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -28,6 +32,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.utl.sprm.R
 import com.utl.sprm.core.db.models.Dispositivo
 import kotlinx.coroutines.launch
@@ -99,13 +104,41 @@ class DispositivoWizardActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val listaDispositivos = db.dispositivoDao().getAllDispositivosOnce()
             if (listaDispositivos.isEmpty()) {
-                Toast.makeText(this@DispositivoWizardActivity, "No tienes dispositivos agregados.", Toast.LENGTH_LONG).show()
+                mostrarDialogoSinDispositivos()
             } else {
                 rvDispositivos.adapter = DispositivoWizardAdapter(listaDispositivos) { dispositivo ->
                     dispositivoSeleccionado = dispositivo
                 }
             }
         }
+    }
+
+    private fun mostrarDialogoSinDispositivos() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_sin_dispositivos, null)
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setView(dialogView)
+            .setCancelable(false)
+            .create()
+
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        dialogView.findViewById<Button>(R.id.btnAgregarDispositivo).setOnClickListener {
+            dialog.dismiss()
+
+            // Abre SelectTypeDevice directamente igual que en el HomeFragment
+            val intent = Intent(this, SelectTypeDevice::class.java)
+            startActivity(intent)
+            finish()
+        }
+
+        dialogView.findViewById<Button>(R.id.btnEntendido).setOnClickListener {
+            dialog.dismiss()
+            setResult(Activity.RESULT_CANCELED)
+            finish()
+        }
+
+        dialog.show()
     }
 
     private fun setupAccionStep(view: View) {
@@ -229,7 +262,6 @@ class DispositivoWizardActivity : AppCompatActivity() {
             }
         }
 
-        // Inicializar pintado por primera vez
         actualizarVisuals()
         if (esMultisocket) actualizarOutlets()
 

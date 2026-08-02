@@ -7,11 +7,11 @@
     android:layout_height="match_parent"
     android:background="#F7FBFD">
 
-    <!-- Header con color, igual que en HomeFragment -->
+    <!-- Header teal con altura fija correcta para cubrir la barra de estado y el título -->
     <View
         android:id="@+id/headerBackground"
         android:layout_width="match_parent"
-        android:layout_height="165dp"
+        android:layout_height="175dp"
         android:background="@color/teal_primary"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -29,43 +29,43 @@
             android:layout_height="wrap_content"
             android:paddingBottom="24dp">
 
-            <!-- Header / Title -->
+            <!-- Title -->
             <TextView
                 android:id="@+id/tvWizardTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="60dp"
+                android:layout_marginTop="56dp"
                 android:text="¡Bienvenido a Manordomo!"
                 android:textAlignment="center"
                 android:textColor="@color/white"
-                android:textSize="28sp"
+                android:textSize="26sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
+            <!-- Subtitle -->
             <TextView
                 android:id="@+id/tvWizardSubtitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="32dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 android:text="Vamos a configurar tu primer espacio para que puedas empezar a controlar tus dispositivos."
                 android:textAlignment="center"
                 android:textColor="#AEE2DE"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvWizardTitle" />
 
-            <!-- Step 1: House -->
+            <!-- Step 1: House (Perfectamente centrado en el área blanca entre el header y los botones) -->
             <LinearLayout
                 android:id="@+id/layoutStep1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="40dp"
                 android:orientation="vertical"
                 android:visibility="visible"
                 app:layout_constraintBottom_toTopOf="@id/btnSiguiente"
@@ -85,10 +85,10 @@
                     style="@style/Widget.Custom.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:boxCornerRadiusTopStart="24dp"
-                    app:boxCornerRadiusTopEnd="24dp"
-                    app:boxCornerRadiusBottomStart="24dp"
                     app:boxCornerRadiusBottomEnd="24dp"
+                    app:boxCornerRadiusBottomStart="24dp"
+                    app:boxCornerRadiusTopEnd="24dp"
+                    app:boxCornerRadiusTopStart="24dp"
                     android:hint="Nombre de tu Casa">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -96,9 +96,9 @@
                         style="@style/Widget.Custom.TextInputEditText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:inputType="textCapWords"
                         android:text="Mi Casa"
-                        android:textColor="@color/black"
-                        android:inputType="textCapWords" />
+                        android:textColor="@color/black" />
 
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -111,13 +111,12 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- Step 2: Room -->
+            <!-- Step 2: Room (Misma posición exacta para evitar saltos al cambiar de paso) -->
             <LinearLayout
                 android:id="@+id/layoutStep2"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="40dp"
                 android:orientation="vertical"
                 android:visibility="gone"
                 app:layout_constraintBottom_toTopOf="@id/btnSiguiente"
@@ -137,10 +136,10 @@
                     style="@style/Widget.Custom.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:boxCornerRadiusTopStart="24dp"
-                    app:boxCornerRadiusTopEnd="24dp"
-                    app:boxCornerRadiusBottomStart="24dp"
                     app:boxCornerRadiusBottomEnd="24dp"
+                    app:boxCornerRadiusBottomStart="24dp"
+                    app:boxCornerRadiusTopEnd="24dp"
+                    app:boxCornerRadiusTopStart="24dp"
                     android:hint="Nombre de la Habitación">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -148,9 +147,9 @@
                         style="@style/Widget.Custom.TextInputEditText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:inputType="textCapWords"
                         android:text="Sala de estar"
-                        android:textColor="@color/black"
-                        android:inputType="textCapWords" />
+                        android:textColor="@color/black" />
 
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -170,29 +169,25 @@
                 android:layout_width="wrap_content"
                 android:layout_height="56dp"
                 android:layout_marginStart="24dp"
-                android:layout_marginTop="40dp"
+                android:layout_marginTop="24dp"
                 android:text="Atrás"
                 android:textColor="@color/teal_primary"
                 android:visibility="invisible"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/layoutStep1"
-                app:layout_constraintVertical_bias="1.0" />
+                app:layout_constraintStart_toStartOf="parent" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSiguiente"
                 android:layout_width="wrap_content"
                 android:layout_height="56dp"
                 android:layout_marginEnd="24dp"
-                android:layout_marginTop="40dp"
+                android:layout_marginTop="24dp"
                 android:text="Siguiente"
                 android:textColor="@color/white"
                 app:backgroundTint="@color/teal_primary"
                 app:cornerRadius="24dp"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/layoutStep1"
-                app:layout_constraintVertical_bias="1.0" />
+                app:layout_constraintEnd_toEndOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>

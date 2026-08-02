@@ -2,7 +2,7 @@
 <androidx.constraintlayout.motion.widget.MotionLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://tools.android.com/tools"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mainHome"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -73,14 +73,14 @@
             android:layout_width="62dp"
             android:layout_height="62dp"
             app:cardBackgroundColor="@color/white"
-            android:background="@color/white"
             app:cardCornerRadius="31dp"
             app:cardElevation="0dp"
+            app:cardPreventCornerOverlap="true"
             app:strokeColor="#D7E7EA"
+            app:strokeWidth="1dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:strokeWidth="1dp">
+            app:layout_constraintTop_toTopOf="parent">
 
             <ImageView
                 android:id="@+id/ivProfile"

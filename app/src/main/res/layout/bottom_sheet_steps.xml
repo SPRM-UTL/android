@@ -59,28 +59,4 @@
         android:textColor="@color/white"
         app:backgroundTint="@color/teal_primary" />
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/btnDesdeVideo"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="24dp"
-        android:layout_marginBottom="24dp"
-        android:contentDescription="Importar desde video"
-        android:src="@drawable/lucide_video"
-        app:backgroundTint="@color/teal_primary"
-        app:tint="@android:color/white" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/btnGrabarSecuencia"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="88dp"
-        android:layout_marginBottom="24dp"
-        android:contentDescription="Grabar secuencia con cámara"
-        android:src="@drawable/lucide_circle_dot"
-        app:backgroundTint="@color/teal_primary"
-        app:tint="@android:color/white" />
-
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

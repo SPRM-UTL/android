@@ -1,6 +1,6 @@
 package com.utl.sprm.feature.profile
-import com.utl.sprm.BuildConfig
 
+import com.utl.sprm.BuildConfig
 import com.utl.sprm.R
 
 import android.app.Dialog
@@ -12,7 +12,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Patterns
 import android.view.View
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
@@ -63,7 +62,7 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var btnGuardarPerfil: MaterialButton
     private lateinit var tvNombrePerfil: TextView
 
-    private lateinit var vistaRaiz : View
+    private lateinit var vistaRaiz: View
     private lateinit var mainProfile: MotionLayout
 
     private var userIdGuardado: Int = -1
@@ -109,17 +108,17 @@ class ProfileActivity : AppCompatActivity() {
             setCompressionQuality(90)
             setShowCropGrid(false)
             setToolbarTitle("Recortar foto")
-            
+
             // Colores para el toolbar teal
             setStatusBarColor(colorPrimary)
             setToolbarColor(colorPrimary)
             setToolbarWidgetColor(colorWhite)
             setActiveControlsWidgetColor(colorWhite)
             setRootViewBackgroundColor(colorBackground)
-            
+
             // Ocultar controles inferiores para evitar solapamiento
             setHideBottomControls(false)
-            
+
             // Mejoras visuales
             setMaxBitmapSize(2048)
         }
@@ -130,7 +129,7 @@ class ProfileActivity : AppCompatActivity() {
             .withMaxResultSize(512, 512)
             .withOptions(options)
             .getIntent(this@ProfileActivity)
-            
+
         uCropIntent.setClass(this@ProfileActivity, CustomUCropActivity::class.java)
 
         // Lanzar con animación
@@ -396,6 +395,7 @@ class ProfileActivity : AppCompatActivity() {
                 },
                 onSuccess = {
                     Snackbars.success(view, "Perfil actualizado correctamente", Snackbar.LENGTH_SHORT).show()
+                    setResult(RESULT_OK)
                     delay(1200)
                     finish()
                 },
@@ -567,6 +567,10 @@ class ProfileActivity : AppCompatActivity() {
                             .apply()
                     }
                     Snackbars.success(vistaRaiz, "Foto actualizada correctamente", Snackbar.LENGTH_SHORT).show()
+
+                    // Notificar a la actividad/fragmento padre que se actualizó el perfil
+                    setResult(RESULT_OK)
+
                     btnCambiarFoto.isEnabled = true
                     ivProfile.isEnabled = true
                 },

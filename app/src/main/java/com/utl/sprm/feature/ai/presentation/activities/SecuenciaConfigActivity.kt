@@ -42,8 +42,6 @@ class SecuenciaConfigActivity : AppCompatActivity() {
 
     private lateinit var tvComboNameDesc: TextView
     private lateinit var tvStepsDesc: TextView
-    private lateinit var tvActivatorDesc: TextView
-    private lateinit var tvVoiceCommandDesc: TextView
     private lateinit var tvAccionDesc: TextView
     private lateinit var btnSave: Button
 
@@ -69,29 +67,7 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                 val newStep = PasoSecuencia(nombreGesto, manoObjetivo, frames)
 
                 when (extraType) {
-                    "ACTIVATOR" -> {
-                        val yaExisteEnPasos = adapter.pasos.any {
-                            it.nombreGesto.equals(
-                                nombreGesto,
-                                ignoreCase = true
-                            )
-                        }
-                        if (yaExisteEnPasos) {
-                            mostrarAdvertenciaDuplicado(
-                                "Gesto Duplicado",
-                                "El gesto '$nombreGesto' ya está registrado como un paso en la secuencia de este combo. No se puede usar como activador."
-                            )
-                            return@registerForActivityResult
-                        }
-                        comboActual.activador = newStep
-                        updateHeaders()
-                    }
-
                     "STEP" -> {
-                        val esIgualAlActivador = comboActual.activador?.nombreGesto.equals(
-                            nombreGesto,
-                            ignoreCase = true
-                        )
                         val yaExisteEnPasos = adapter.pasos.any {
                             it.nombreGesto.equals(
                                 nombreGesto,
@@ -99,13 +75,7 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                             )
                         }
 
-                        if (esIgualAlActivador) {
-                            mostrarAdvertenciaDuplicado(
-                                "Gesto Duplicado",
-                                "Este gesto ya está configurado como el Gesto Activador de este combo y no se puede duplicar."
-                            )
-                            return@registerForActivityResult
-                        } else if (yaExisteEnPasos) {
+                        if (yaExisteEnPasos) {
                             mostrarAdvertenciaDuplicado(
                                 "Paso Duplicado",
                                 "El gesto '$nombreGesto' ya forma parte de los pasos de tu secuencia."
@@ -121,15 +91,11 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                     "EDIT_STEP" -> {
                         val editIndex = data.getIntExtra("EDIT_INDEX", -1)
                         if (editIndex != -1) {
-                            val esIgualAlActivador = comboActual.activador?.nombreGesto.equals(
-                                nombreGesto,
-                                ignoreCase = true
-                            )
                             val yaExisteEnOtrosPasos =
                                 adapter.pasos.filterIndexed { idx, _ -> idx != editIndex }
                                     .any { it.nombreGesto.equals(nombreGesto, ignoreCase = true) }
 
-                            if (esIgualAlActivador || yaExisteEnOtrosPasos) {
+                            if (yaExisteEnOtrosPasos) {
                                 mostrarAdvertenciaDuplicado(
                                     "Gesto Duplicado",
                                     "No puedes cambiar el paso al gesto '$nombreGesto' porque ya está en uso en este combo."
@@ -145,52 +111,6 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                 }
             }
         }
-
-    private val videoImportLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val data = result.data ?: return@registerForActivityResult
-            val pasosStr = data.getStringExtra(VideoGestureImportActivity.EXTRA_PASOS_JSON) ?: return@registerForActivityResult
-            val nuevoPasos = pasosStr.lines().mapNotNull { line ->
-                val parts = line.split("|")
-                if (parts.size == 3) {
-                    val mano = try { ManoObjetivo.valueOf(parts[1]) } catch (e: Exception) { ManoObjetivo.ANY }
-                    val frames = parts[2].toIntOrNull() ?: 15
-                    PasoSecuencia(parts[0], mano, frames)
-                } else null
-            }
-            if (nuevoPasos.isEmpty()) {
-                Toast.makeText(this, "No se detectaron pasos en el video", Toast.LENGTH_SHORT).show()
-                return@registerForActivityResult
-            }
-            adapter.pasos.addAll(nuevoPasos)
-            adapter.notifyItemRangeInserted(adapter.pasos.size - nuevoPasos.size, nuevoPasos.size)
-            updateHeaders()
-            Toast.makeText(this, "${nuevoPasos.size} paso(s) importados desde video — revísalos antes de guardar", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private val grabarSecuenciaLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val data = result.data ?: return@registerForActivityResult
-            val pasosStr = data.getStringExtra(GrabarSecuenciaActivity.EXTRA_PASOS_JSON) ?: return@registerForActivityResult
-            val nuevoPasos = pasosStr.lines().mapNotNull { line ->
-                val parts = line.split("|")
-                if (parts.size == 3) {
-                    val mano = try { ManoObjetivo.valueOf(parts[1]) } catch (e: Exception) { ManoObjetivo.ANY }
-                    val frames = parts[2].toIntOrNull() ?: 15
-                    PasoSecuencia(parts[0], mano, frames)
-                } else null
-            }
-            if (nuevoPasos.isEmpty()) {
-                Toast.makeText(this, "No se grabaron pasos", Toast.LENGTH_SHORT).show()
-                return@registerForActivityResult
-            }
-            adapter.pasos.addAll(nuevoPasos)
-            adapter.notifyItemRangeInserted(adapter.pasos.size - nuevoPasos.size, nuevoPasos.size)
-            updateHeaders()
-            Toast.makeText(this, "${nuevoPasos.size} paso(s) grabados con cámara — revísalos antes de guardar", Toast.LENGTH_LONG).show()
-        }
-    }
 
     private val dispositivoWizardLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -282,8 +202,6 @@ class SecuenciaConfigActivity : AppCompatActivity() {
         findViewById<android.widget.ImageButton>(R.id.btnBack).setOnClickListener { finish() }
         tvComboNameDesc = findViewById(R.id.tvComboNameDesc)
         tvStepsDesc = findViewById(R.id.tvStepsDesc)
-        tvActivatorDesc = findViewById(R.id.tvActivatorDesc)
-        tvVoiceCommandDesc = findViewById(R.id.tvVoiceCommandDesc)
         tvAccionDesc = findViewById(R.id.tvAccionDesc)
         btnSave = findViewById(R.id.btnSave)
 
@@ -468,18 +386,6 @@ class SecuenciaConfigActivity : AppCompatActivity() {
             itemTouchHelper.attachToRecyclerView(rvBottomSheetSteps)
 
             bottomSheetView.findViewById<View>(R.id.fabAddStep).setOnClickListener { launchWizard("STEP") }
-            val btnDesdeVideo = bottomSheetView.findViewById<View?>(R.id.btnDesdeVideo)
-            btnDesdeVideo?.setOnClickListener {
-                bottomSheetDialog.dismiss()
-                val intent = android.content.Intent(this, VideoGestureImportActivity::class.java)
-                videoImportLauncher.launch(intent)
-            }
-            val btnGrabar = bottomSheetView.findViewById<View?>(R.id.btnGrabarSecuencia)
-            btnGrabar?.setOnClickListener {
-                bottomSheetDialog.dismiss()
-                val intent = android.content.Intent(this, GrabarSecuenciaActivity::class.java)
-                grabarSecuenciaLauncher.launch(intent)
-            }
             bottomSheetDialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
             bottomSheetDialog.show()
         }
@@ -528,40 +434,6 @@ class SecuenciaConfigActivity : AppCompatActivity() {
             })
         }
 
-        findViewById<View>(R.id.cardVoiceCommand).setOnClickListener {
-            val bottomSheetView = layoutInflater.inflate(R.layout.bottom_sheet_voice_command, null)
-            val bottomSheetDialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-            bottomSheetDialog.setContentView(bottomSheetView)
-
-            val etBottomSheetVoice =
-                bottomSheetView.findViewById<EditText>(R.id.etBottomSheetVoiceCommand)
-            val btnSaveVoice = bottomSheetView.findViewById<Button>(R.id.btnSaveVoiceCommand)
-            etBottomSheetVoice.setText(comboActual.fraseVozActivadora)
-
-            btnSaveVoice.setOnClickListener {
-                val command = etBottomSheetVoice.text.toString().trim()
-                comboActual.fraseVozActivadora = command.takeIf { it.isNotBlank() }
-                updateHeaders()
-                bottomSheetDialog.dismiss()
-            }
-            bottomSheetDialog.setOnShowListener {
-                etBottomSheetVoice.requestFocus()
-                etBottomSheetVoice.post {
-                    val imm =
-                        getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-                    imm.showSoftInput(
-                        etBottomSheetVoice,
-                        android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT
-                    )
-                }
-            }
-            bottomSheetDialog.show()
-        }
-
-        findViewById<View>(R.id.cardActivator).setOnClickListener {
-            launchWizard("ACTIVATOR", comboActual.activador)
-        }
-
         findViewById<View>(R.id.cardAccionVinculada).setOnClickListener { showActionSelectionDialog() }
 
         btnSave.setOnClickListener {
@@ -574,16 +446,6 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                 mostrarAdvertenciaDuplicado(
                     "Secuencia con Duplicados",
                     "El gesto '$gestoRepetidoOriginal' está repetido en la secuencia."
-                )
-                return@setOnClickListener
-            }
-
-            val activadorNombre = comboActual.activador?.nombreGesto?.trim()?.lowercase()
-            if (activadorNombre != null && nombresPasos.contains(activadorNombre)) {
-                val activadorOriginal = comboActual.activador?.nombreGesto ?: "Activador"
-                mostrarAdvertenciaDuplicado(
-                    "Gesto Duplicado",
-                    "El Gesto Activador '$activadorOriginal' no puede ser parte de los pasos."
                 )
                 return@setOnClickListener
             }
@@ -644,23 +506,6 @@ class SecuenciaConfigActivity : AppCompatActivity() {
             ivComboIcon.setImageResource(if (resId != 0) resId else R.drawable.lucide_star)
         }
 
-        if (comboActual.activador != null) {
-            tvActivatorDesc.text =
-                "${comboActual.activador?.nombreGesto} (${comboActual.activador?.manoObjetivo})"
-            tvActivatorDesc.setTextColor(android.graphics.Color.parseColor("#073F4C"))
-        } else {
-            tvActivatorDesc.text = "Ninguno"
-            tvActivatorDesc.setTextColor(android.graphics.Color.parseColor("#A0AAB5"))
-        }
-
-        if (!comboActual.fraseVozActivadora.isNullOrBlank()) {
-            tvVoiceCommandDesc.text = comboActual.fraseVozActivadora
-            tvVoiceCommandDesc.setTextColor(android.graphics.Color.parseColor("#073F4C"))
-        } else {
-            tvVoiceCommandDesc.text = "Ninguno"
-            tvVoiceCommandDesc.setTextColor(android.graphics.Color.parseColor("#A0AAB5"))
-        }
-
         if (comboActual.accionVinculada != null) {
             tvAccionDesc.text = comboActual.accionVinculada
             tvAccionDesc.setTextColor(android.graphics.Color.parseColor("#073F4C"))
@@ -694,9 +539,7 @@ class SecuenciaConfigActivity : AppCompatActivity() {
     }
 
     private fun sincronizarGestoConServidor() {
-        val nombreRepresentativo =
-            comboActual.activador?.nombreGesto ?: comboActual.pasos.firstOrNull()?.nombreGesto
-            ?: "Nuevo Combo"
+        val nombreRepresentativo = comboActual.pasos.firstOrNull()?.nombreGesto ?: "Nuevo Combo"
 
         comboActual.name = comboActual.name.ifBlank { nombreRepresentativo }
 
