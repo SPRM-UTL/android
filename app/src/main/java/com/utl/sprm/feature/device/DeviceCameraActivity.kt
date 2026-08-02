@@ -143,13 +143,21 @@ class DeviceCameraActivity : AppCompatActivity() {
     }
 
     private fun startCameraStream(ip: String) {
-        val streamUrl = "http://$ip:81/stream"
-        mjpegStreamReader = MjpegStreamReader(streamUrl) { bitmap ->
-            runOnUiThread {
-                progressVideo.isVisible = false
-                viewFinder.setImageBitmap(bitmap)
+        val streamUrl = "http://$ip/stream"
+        mjpegStreamReader = MjpegStreamReader(
+            urlString = streamUrl,
+            onFrameReceived = { bitmap ->
+                runOnUiThread {
+                    progressVideo.isVisible = false
+                    viewFinder.setImageBitmap(bitmap)
+                }
+            },
+            onError = { errorMsg ->
+                runOnUiThread {
+                    Toast.makeText(this@DeviceCameraActivity, "Error de cámara: $errorMsg", Toast.LENGTH_SHORT).show()
+                }
             }
-        }
+        )
         mjpegStreamReader?.start()
     }
 

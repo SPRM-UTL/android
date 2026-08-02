@@ -13,7 +13,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-class MjpegStreamReader(private val urlString: String, private val onFrameReceived: (Bitmap) -> Unit) {
+class MjpegStreamReader(
+    private val urlString: String,
+    private val onFrameReceived: (Bitmap) -> Unit,
+    private val onError: ((String) -> Unit)? = null
+) {
     private var isRunning = false
     private var thread: Thread? = null
 
@@ -29,6 +33,11 @@ class MjpegStreamReader(private val urlString: String, private val onFrameReceiv
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
                 
+                if (connection.responseCode != 200) {
+                    onError?.invoke("Cámara ocupada o inaccesible (Código HTTP: ${connection.responseCode})")
+                    return@thread
+                }
+
                 inputStream = connection.inputStream
                 
                 var soiIndex = -1
@@ -38,7 +47,10 @@ class MjpegStreamReader(private val urlString: String, private val onFrameReceiv
                 
                 while (isRunning) {
                     val bytesRead = inputStream.read(readBuffer)
-                    if (bytesRead == -1) break
+                    if (bytesRead == -1) {
+                        onError?.invoke("Se perdió la conexión con la cámara Wi-Fi")
+                        break
+                    }
                     
                     val newBuffer = ByteArray(buffer.size + bytesRead)
                     System.arraycopy(buffer, 0, newBuffer, 0, buffer.size)
@@ -73,6 +85,7 @@ class MjpegStreamReader(private val urlString: String, private val onFrameReceiv
                         val bitmap = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size)
                         if (bitmap != null) {
                             onFrameReceived(bitmap)
+                        } else {
                         }
                         
                         // Recortar el buffer para el próximo frame
@@ -86,7 +99,8 @@ class MjpegStreamReader(private val urlString: String, private val onFrameReceiv
                     }
                 }
             } catch (e: Exception) {
-                Log.e("MjpegStreamReader", "Error reading stream", e)
+                Log.e("MjpegStreamReader", "Error reading stream: ${e.message}", e)
+                onError?.invoke("Error de red: ${e.message}")
             } finally {
                 try { inputStream?.close() } catch (e: Exception) {}
                 connection?.disconnect()

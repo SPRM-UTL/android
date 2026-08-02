@@ -108,6 +108,9 @@ class AIMonitorFragment : Fragment() {
                     previewView.visibility = View.INVISIBLE
                 }
                 overlayView.updateResults(null, 1, 1)
+                
+                tvNoCameraInfo.text = "Sin señal de cámara"
+                tvNoCameraInfo.setTextColor(android.graphics.Color.WHITE)
                 tvNoCameraInfo.visibility = View.VISIBLE
             }
             uiHandler.postDelayed(this, 33) // ~30 fps

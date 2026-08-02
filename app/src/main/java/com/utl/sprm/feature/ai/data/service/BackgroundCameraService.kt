@@ -298,9 +298,23 @@ class BackgroundCameraService : LifecycleService() {
             if (cameraMode == 2) {
                 Log.d("BackgroundCameraService", "Using Wi-Fi Camera mode. URL: $ipCameraUrl")
                 if (ipCameraUrl.isNotEmpty()) {
-                    mjpegStreamReader = MjpegStreamReader(ipCameraUrl) { bitmap ->
-                        processBitmap(bitmap)
-                    }
+                    CameraSharedState.latestBitmap = null
+                    CameraSharedState.lastError = null
+                    mjpegStreamReader = MjpegStreamReader(
+                        ipCameraUrl,
+                        onFrameReceived = { bitmap ->
+                            CameraSharedState.lastError = null
+                            processBitmap(bitmap)
+                        },
+                        onError = { errorMsg ->
+                            val prefs = getSharedPreferences("EspConfigPrefs", android.content.Context.MODE_PRIVATE)
+                            prefs.edit().remove("saved_device_ip").apply()
+                            
+                            CameraSharedState.lastError = errorMsg
+                            updateNotification("Error Cámara Wi-Fi", errorMsg)
+                            Log.e("BackgroundCameraService", "Stream Error: $errorMsg")
+                        }
+                    )
                     mjpegStreamReader?.start()
                 }
                 return@addListener

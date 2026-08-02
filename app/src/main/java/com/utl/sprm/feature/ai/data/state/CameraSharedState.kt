@@ -18,6 +18,9 @@ object CameraSharedState {
     var latestBitmap: Bitmap? = null
 
     @Volatile
+    var lastError: String? = null
+
+    @Volatile
     var lastHandResult: HandLandmarkerResult? = null
 
     @Volatile
