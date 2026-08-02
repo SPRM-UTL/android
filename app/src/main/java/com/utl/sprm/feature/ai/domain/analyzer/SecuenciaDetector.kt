@@ -22,6 +22,14 @@ enum class SequenceState {
 }
 
 class RastreadorCombo(val combo: Combo, private val onComboCompleted: (Combo) -> Unit) {
+
+    companion object {
+        /** Frames consecutivos sin match tolerados antes de resetear framesHeld. */
+        const val MAX_FRAMES_TOLERADOS = 3
+        /** Adelanto de framesHeld al pasar al siguiente paso si la pose ya coincide. */
+        const val STEP_TRANSITION_FRAME_ADVANCE = 2
+    }
+
     var currentState = if (combo.activador != null) SequenceState.WAITING_ACTIVATOR else SequenceState.IN_SEQUENCE
         private set
     var currentStepIndex = 0
@@ -31,6 +39,8 @@ class RastreadorCombo(val combo: Combo, private val onComboCompleted: (Combo) ->
     var feedbackText = "Esperando..."
         private set
 
+    private var consecutiveFailures = 0
+
     init {
         updateFeedback()
     }
@@ -39,6 +49,7 @@ class RastreadorCombo(val combo: Combo, private val onComboCompleted: (Combo) ->
         currentState = if (combo.activador != null) SequenceState.WAITING_ACTIVATOR else SequenceState.IN_SEQUENCE
         currentStepIndex = 0
         framesHeld = 0
+        consecutiveFailures = 0
         updateFeedback()
     }
 
@@ -56,13 +67,15 @@ class RastreadorCombo(val combo: Combo, private val onComboCompleted: (Combo) ->
             SequenceState.WAITING_ACTIVATOR -> {
                 val activador = combo.activador ?: return
                 if (isPoseMatching(leftPose, rightPose, activador)) {
+                    consecutiveFailures = 0
                     framesHeld++
                     val percentage = (framesHeld.toFloat() / activador.cuadrosRequeridos) * 100
                     feedbackText = "${combo.name} - Validando Activador (${activador.nombreGesto}): ${percentage.toInt().coerceAtMost(100)}%"
-                    
+
                     if (framesHeld >= activador.cuadrosRequeridos) {
                         currentState = SequenceState.IN_SEQUENCE
                         framesHeld = 0
+                        consecutiveFailures = 0
                         // Si no hay pasos, se completó solo con el activador.
                         if (combo.pasos.isEmpty()) {
                             completeCombo()
@@ -71,8 +84,7 @@ class RastreadorCombo(val combo: Combo, private val onComboCompleted: (Combo) ->
                         }
                     }
                 } else {
-                    framesHeld = 0
-                    updateFeedback()
+                    registerFrameFailure()
                 }
             }
             SequenceState.IN_SEQUENCE -> {
@@ -83,25 +95,42 @@ class RastreadorCombo(val combo: Combo, private val onComboCompleted: (Combo) ->
 
                 val currentStep = combo.pasos[currentStepIndex]
                 if (isPoseMatching(leftPose, rightPose, currentStep)) {
+                    consecutiveFailures = 0
                     framesHeld++
                     val percentage = (framesHeld.toFloat() / currentStep.cuadrosRequeridos) * 100
                     feedbackText = "${combo.name} - Validando Paso ${currentStepIndex + 1}/${combo.pasos.size} (${currentStep.nombreGesto}): ${percentage.toInt().coerceAtMost(100)}%"
-                    
+
                     if (framesHeld >= currentStep.cuadrosRequeridos) {
                         currentStepIndex++
-                        framesHeld = 0
+                        consecutiveFailures = 0
                         if (currentStepIndex >= combo.pasos.size) {
+                            framesHeld = 0
                             completeCombo()
+                        } else {
+                            val nextStep = combo.pasos[currentStepIndex]
+                            framesHeld = if (isPoseMatching(leftPose, rightPose, nextStep)) {
+                                STEP_TRANSITION_FRAME_ADVANCE
+                            } else {
+                                0
+                            }
+                            updateFeedback()
                         }
-                        updateFeedback()
                     }
                 } else {
-                    framesHeld = 0
-                    updateFeedback()
+                    registerFrameFailure()
                 }
             }
             SequenceState.COMPLETED -> {}
         }
+    }
+
+    private fun registerFrameFailure() {
+        consecutiveFailures++
+        if (consecutiveFailures > MAX_FRAMES_TOLERADOS) {
+            framesHeld = 0
+            consecutiveFailures = 0
+        }
+        updateFeedback()
     }
 
     private fun completeCombo() {

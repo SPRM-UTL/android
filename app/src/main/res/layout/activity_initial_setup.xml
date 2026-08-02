@@ -5,7 +5,15 @@
     android:id="@+id/rootInitialSetup"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="#F7FBFD">
+
+    <!-- Header con color, igual que en HomeFragment -->
+    <View
+        android:id="@+id/headerBackground"
+        android:layout_width="match_parent"
+        android:layout_height="165dp"
+        android:background="@color/teal_primary"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -30,7 +38,7 @@
                 android:layout_marginTop="60dp"
                 android:text="¡Bienvenido a Manordomo!"
                 android:textAlignment="center"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="@color/white"
                 android:textSize="28sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -45,8 +53,8 @@
                 android:layout_marginTop="8dp"
                 android:text="Vamos a configurar tu primer espacio para que puedas empezar a controlar tus dispositivos."
                 android:textAlignment="center"
-                android:textColor="#555F6D"
-                android:textSize="16sp"
+                android:textColor="#AEE2DE"
+                android:textSize="14sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvWizardTitle" />
@@ -71,7 +79,7 @@
                     android:layout_gravity="center_horizontal"
                     android:layout_marginBottom="24dp"
                     android:src="@drawable/house"
-                    app:tint="?attr/colorPrimary" />
+                    app:tint="@color/teal_primary" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Custom.TextInputLayout"
@@ -88,6 +96,7 @@
                         style="@style/Widget.Custom.TextInputEditText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:text="Mi Casa"
                         android:textColor="@color/black"
                         android:inputType="textCapWords" />
 
@@ -98,7 +107,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Ej: Mi Casa, Oficina, Casa de Playa"
-                    android:textColor="#555F6D"
+                    android:textColor="#6F7E8E"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -122,7 +131,7 @@
                     android:layout_gravity="center_horizontal"
                     android:layout_marginBottom="24dp"
                     android:src="@drawable/layers"
-                    app:tint="?attr/colorPrimary" />
+                    app:tint="@color/teal_primary" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Custom.TextInputLayout"
@@ -139,6 +148,7 @@
                         style="@style/Widget.Custom.TextInputEditText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:text="Sala de estar"
                         android:textColor="@color/black"
                         android:inputType="textCapWords" />
 
@@ -149,7 +159,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Ej: Sala de estar, Dormitorio Principal, Cocina"
-                    android:textColor="#555F6D"
+                    android:textColor="#6F7E8E"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -158,10 +168,11 @@
                 android:id="@+id/btnAnterior"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="56dp"
                 android:layout_marginStart="24dp"
                 android:layout_marginTop="40dp"
                 android:text="Atrás"
+                android:textColor="@color/teal_primary"
                 android:visibility="invisible"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -171,12 +182,12 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSiguiente"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="56dp"
                 android:layout_marginEnd="24dp"
                 android:layout_marginTop="40dp"
                 android:text="Siguiente"
-                android:textColor="#FFFFFF"
-                app:backgroundTint="?attr/colorPrimary"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/teal_primary"
                 app:cornerRadius="24dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -205,7 +216,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:backgroundTint="?attr/colorSurface"
+            android:background="@color/white"
             android:elevation="4dp"
             android:gravity="center"
             android:orientation="vertical"
@@ -214,14 +225,14 @@
             <ProgressBar
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:indeterminateTint="?attr/colorPrimary" />
+                android:indeterminateTint="@color/teal_primary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="Configurando tu espacio..."
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="#073F4C"
                 android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>

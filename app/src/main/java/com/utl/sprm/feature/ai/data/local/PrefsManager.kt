@@ -56,7 +56,7 @@ object PrefsManager {
     fun setShowAction(context: Context, show: Boolean) = getPrefs(context).edit().putBoolean(KEY_SHOW_ACTION, show).apply()
     
     private const val KEY_COMBO_RESET_DELAY = "combo_reset_delay"
-    private const val DEFAULT_COMBO_RESET_DELAY = 3000L
+    private const val DEFAULT_COMBO_RESET_DELAY = 1200L
     
     fun getComboResetDelay(context: Context): Long = getPrefs(context).getLong(KEY_COMBO_RESET_DELAY, DEFAULT_COMBO_RESET_DELAY)
     fun setComboResetDelay(context: Context, delayMs: Long) = getPrefs(context).edit().putLong(KEY_COMBO_RESET_DELAY, delayMs).apply()

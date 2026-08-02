@@ -27,7 +27,7 @@ class PasoWizardActivity : AppCompatActivity() {
 
     private var selectedPoseName: String = ""
     private var selectedHand: ManoObjetivo = ManoObjetivo.ANY
-    private var selectedFrames: Int = 3 // Inicializado por defecto en 3
+    private var selectedFrames: Int = 8
 
     private val allPoses = HandPose.values().map { it.name.replace("_", " ") }
     private val handOptions = listOf("Cualquier Mano", "Mano Izquierda", "Mano Derecha")
@@ -62,7 +62,7 @@ class PasoWizardActivity : AppCompatActivity() {
             selectedPoseName = initialPose
             val handStr = intent.getStringExtra("INITIAL_HAND") ?: ManoObjetivo.ANY.name
             selectedHand = ManoObjetivo.valueOf(handStr)
-            selectedFrames = intent.getIntExtra("INITIAL_FRAMES", 3) // Cambiado a 3
+            selectedFrames = intent.getIntExtra("INITIAL_FRAMES", 8)
         } else {
             if (allPoses.isNotEmpty()) selectedPoseName = allPoses[0]
         }

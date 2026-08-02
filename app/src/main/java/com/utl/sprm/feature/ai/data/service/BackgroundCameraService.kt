@@ -42,6 +42,7 @@ import java.util.Calendar
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import com.utl.sprm.core.network.stream.MjpegStreamReader
+import com.utl.sprm.feature.ai.domain.utils.GesturePerfLogger
 
 class BackgroundCameraService : LifecycleService() {
 
@@ -56,6 +57,7 @@ class BackgroundCameraService : LifecycleService() {
     private var isCameraActuallyRunning = false
     private var isProcessingFrame = false
     private var lastTimestampMs = -1L
+    private var detectAsyncStartNs = 0L
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     // Bitmap buffer reutilizable para evitar allocación por frame
@@ -236,6 +238,12 @@ class BackgroundCameraService : LifecycleService() {
             .setMinTrackingConfidence(PrefsManager.getTrackingConfidence(this))
             .setResultListener { result, _ ->
                 isProcessingFrame = false
+                if (detectAsyncStartNs > 0L) {
+                    GesturePerfLogger.onDetectAsyncFinished(detectAsyncStartNs)
+                    GesturePerfLogger.evaluateFrameSkipInterval()?.let { skip ->
+                        gestureAnalyzer.applyPerfTuning(skip)
+                    }
+                }
                 CameraSharedState.lastHandResult = result
                 analyzeGestures()
             }
@@ -272,7 +280,7 @@ class BackgroundCameraService : LifecycleService() {
 
             Handler(Looper.getMainLooper()).postDelayed({
                 gestureAnalyzer.sequenceDetector.resetAll()
-            }, PrefsManager.getComboResetDelay(this@BackgroundCameraService))
+            }, 1200L)
         }
     }
 
@@ -438,6 +446,7 @@ class BackgroundCameraService : LifecycleService() {
         isProcessingFrame = true
         
         try {
+            detectAsyncStartNs = System.nanoTime()
             handLandmarker?.detectAsync(mpImage, processingOptions, timestamp)
         } catch (e: Exception) {
             isProcessingFrame = false
@@ -446,6 +455,7 @@ class BackgroundCameraService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        GesturePerfLogger.logSummary("service destroy", gestureAnalyzer.currentFrameSkipInterval())
         super.onDestroy()
         scheduleHandler.removeCallbacks(scheduleRunnable)
         stopCamera()

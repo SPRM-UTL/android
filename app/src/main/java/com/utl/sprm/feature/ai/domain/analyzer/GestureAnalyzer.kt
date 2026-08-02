@@ -10,6 +10,7 @@ import com.utl.sprm.feature.ai.domain.analyzer.GestureClassifier
 import com.utl.sprm.feature.ai.domain.analyzer.GestureAnalyzer
 import com.utl.sprm.feature.ai.domain.utils.HandLandmarkSmoother
 import com.utl.sprm.feature.ai.domain.utils.HandPoseStabilizer
+import com.utl.sprm.feature.ai.domain.utils.GesturePerfLogger
 import com.utl.sprm.R
 
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
@@ -22,13 +23,23 @@ class GestureAnalyzer {
     // Smoother EMA de landmarks crudos (reduce jitter antes de clasificar)
     private val landmarkSmoother = HandLandmarkSmoother()
 
-    // Stabilizers de pose: 2 frames para confirmar, 3 frames vacíos para limpiar
-    private val leftStabilizer = HandPoseStabilizer(framesToConfirm = 2, emptyFramesToClear = 3)
-    private val rightStabilizer = HandPoseStabilizer(framesToConfirm = 2, emptyFramesToClear = 3)
+    // Stabilizers de pose: 1 frame para confirmar (GestureAnalyzer), 3 frames vacíos para limpiar
+    private val leftStabilizer = HandPoseStabilizer(framesToConfirm = 1, emptyFramesToClear = 3)
+    private val rightStabilizer = HandPoseStabilizer(framesToConfirm = 1, emptyFramesToClear = 3)
 
     // Frame skipping: analizar cada 2do frame para reducir carga de CPU/GPU
     private var frameCounter = 0
-    private val FRAME_SKIP_INTERVAL = 2
+    private var frameSkipInterval = 2
+
+    /** Ajuste en runtime tras medir latencia de detectAsync (ver GesturePerfLogger). */
+    internal fun applyPerfTuning(recommendedSkip: Int) {
+        if (recommendedSkip != frameSkipInterval) {
+            frameSkipInterval = recommendedSkip
+            frameCounter = 0
+        }
+    }
+
+    internal fun currentFrameSkipInterval(): Int = frameSkipInterval
 
     // Confidence: umbral mínimo de handedness score para aceptar una detección
     var minHandednessScore: Float = 0.6f
@@ -41,11 +52,13 @@ class GestureAnalyzer {
         handResult: HandLandmarkerResult?,
         isFrontCamera: Boolean = true
     ): String {
+        GesturePerfLogger.onAnalyzeInvoked()
+
         var action = "Ninguno"
 
         // Frame skipping: incrementar contador y saltar frames impares
         frameCounter++
-        if (frameCounter % FRAME_SKIP_INTERVAL != 0) {
+        if (frameCounter % frameSkipInterval != 0) {
             return CameraSharedState.currentAction ?: action
         }
 
@@ -90,7 +103,7 @@ class GestureAnalyzer {
                 val fingers = FingerAnalyzer.analyzeFingers(localLandmarks)
                 val palm = PalmAnalyzer.analyzePalm(localLandmarks, handedness, isFrontCamera)
                 
-                val pose = GestureClassifier.classify(fingers, palm)
+                val pose = GestureClassifier.classify(fingers, palm, localLandmarks)
                 val isFrente = palm.isFacingCamera
                 val vistaText = if (isFrente) "Frente" else "Espalda"
 
@@ -116,7 +129,7 @@ class GestureAnalyzer {
             }
         }
 
-        // Suavizado temporal: stabilizer de confirmación rápida (2 frames) en lugar de voto de mayoría de 7
+        // Suavizado temporal: stabilizer de confirmación rápida (1 frame) en lugar de voto de mayoría de 7
         val smoothedLeftPose = leftStabilizer.update(leftPose)
         val smoothedRightPose = rightStabilizer.update(rightPose)
 

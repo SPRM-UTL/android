@@ -3,6 +3,7 @@ import com.utl.sprm.feature.ai.presentation.adapters.DispositivoWizardAdapter
 import com.utl.sprm.feature.ai.presentation.activities.DispositivoWizardActivity
 import com.utl.sprm.feature.ai.presentation.adapters.DispositivoPagerAdapter
 import com.utl.sprm.core.db.init.AppDatabase
+import com.utl.sprm.core.util.TipoDispositivoUtils
 
 import android.app.Activity
 import android.content.Intent
@@ -127,11 +128,8 @@ class DispositivoWizardActivity : AppCompatActivity() {
         val cardOutlet4 = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardOutlet4)
 
         val disp = dispositivoSeleccionado
-        val esVentilador = disp?.tipo?.lowercase()?.contains("ventilador") == true
-        val esMultisocket = disp?.tipo?.lowercase()?.contains("multisocket") == true ||
-                disp?.tipo?.lowercase()?.contains("regleta") == true ||
-                disp?.tipo?.lowercase()?.contains("socket") == true ||
-                esVentilador
+        val esVentilador = TipoDispositivoUtils.esVentilador(disp?.tipo)
+        val esMultisocket = TipoDispositivoUtils.esMultisocket(disp?.tipo)
 
         if (esMultisocket) {
             llOutletSection.visibility = View.VISIBLE
@@ -279,6 +277,7 @@ class DispositivoWizardActivity : AppCompatActivity() {
             val resultIntent = Intent().apply {
                 putExtra("DISPOSITIVO_ID", disp.id)
                 putExtra("DISPOSITIVO_NOMBRE", disp.nombre ?: "Dispositivo ${disp.id}")
+                putExtra("DISPOSITIVO_TIPO", disp.tipo ?: "")
                 putExtra("ACCION_TIPO", accionSeleccionada)
                 putExtra("CONTACTO_OUTLET", outletSeleccionado)
             }

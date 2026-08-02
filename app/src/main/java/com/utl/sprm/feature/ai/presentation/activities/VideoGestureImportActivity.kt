@@ -216,7 +216,7 @@ class VideoGestureImportActivity : AppCompatActivity() {
                     val localLandmarks = HandNormalizer.toLocalCoordinates(hand)
                     val fingers = FingerAnalyzer.analyzeFingers(localLandmarks)
                     val palm = PalmAnalyzer.analyzePalm(localLandmarks, handedness, isFrontCamera = false)
-                    val pose = GestureClassifier.classify(fingers, palm)
+                    val pose = GestureClassifier.classify(fingers, palm, localLandmarks)
                     if (pose.name != "DESCONOCIDO") {
                         val isFrente = palm.isFacingCamera
                         val vistaText = if (isFrente) "Frente" else "Espalda"

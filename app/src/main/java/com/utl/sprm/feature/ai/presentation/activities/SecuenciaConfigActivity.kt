@@ -6,6 +6,8 @@ import com.utl.sprm.feature.ai.presentation.adapters.SecuenciaAdapter
 import com.utl.sprm.feature.ai.data.service.BackgroundCameraService
 import com.utl.sprm.feature.ai.domain.manager.SecuenciaConfigManager
 import com.utl.sprm.feature.ai.domain.manager.Combo
+import com.utl.sprm.core.util.TipoDispositivoUtils
+import com.utl.sprm.core.util.aplicarSeleccionDispositivo
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -196,6 +198,7 @@ class SecuenciaConfigActivity : AppCompatActivity() {
 
             val dispositivoId = data.getIntExtra("DISPOSITIVO_ID", -1)
             val nombreDispositivo = data.getStringExtra("DISPOSITIVO_NOMBRE") ?: "Dispositivo"
+            val dispositivoTipo = data.getStringExtra("DISPOSITIVO_TIPO") ?: ""
             val accionTipo = data.getIntExtra("ACCION_TIPO", -1)
             val contactoOutlet = data.getIntExtra("CONTACTO_OUTLET", 1)
 
@@ -221,12 +224,8 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                     return@registerForActivityResult
                 }
 
-                val esVentilador = nombreDispositivo.lowercase().contains("ventilador")
-                val esMultisocket = nombreDispositivo.lowercase().contains("multisocket") ||
-                        nombreDispositivo.lowercase().contains("regleta") ||
-                        nombreDispositivo.lowercase().contains("socket") ||
-                        esVentilador
-
+                val esVentilador = TipoDispositivoUtils.esVentilador(dispositivoTipo)
+                val esMultisocket = TipoDispositivoUtils.esMultisocket(dispositivoTipo)
                 val esEncender = accionTipo == 0
                 val outletInfo = if (esVentilador && esEncender) {
                     " (Velocidad $contactoOutlet)"
@@ -234,7 +233,9 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                     ""
                 } else if (esMultisocket && contactoOutlet > 1) {
                     " Contacto $contactoOutlet"
-                } else ""
+                } else {
+                    ""
+                }
 
                 Toast.makeText(
                     this,
@@ -242,28 +243,14 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
 
-                comboActual.aparatoId = dispositivoId
-                comboActual.accionEncendido = when (accionTipo) {
-                    0 -> true
-                    1 -> false
-                    else -> null
-                }
-                comboActual.contactoOutlet = if (esMultisocket) contactoOutlet else null
-                val verbo = if (esVentilador && esEncender) {
-                    "Velocidad $contactoOutlet"
-                } else {
-                    when (accionTipo) {
-                        0 -> "Encender"
-                        1 -> "Apagar"
-                        else -> "Alternar"
-                    }
-                }
-
-                comboActual.accionVinculada = if (esVentilador && esEncender) {
-                    "$verbo · $nombreDispositivo"
-                } else {
-                    "$verbo · $nombreDispositivo$outletInfo"
-                }
+                aplicarSeleccionDispositivo(
+                    combo = comboActual,
+                    nombreDispositivo = nombreDispositivo,
+                    dispositivoId = dispositivoId,
+                    dispositivoTipo = dispositivoTipo,
+                    accionTipo = accionTipo,
+                    contactoOutlet = contactoOutlet
+                )
             }
             updateHeaders()
         }

@@ -14,7 +14,10 @@ object FingerAnalyzer {
 
     // Umbral de flexibilidad en grados (180 es completamente recto).
     // Permitimos que esté ligeramente doblado y aún se considere extendido.
-    private const val EXTENSION_THRESHOLD = 145f 
+    private const val EXTENSION_THRESHOLD = 145f
+
+    /** Distancia pulgar-índice relativa a escala de mano (muñeca→MCP medio) para F_OK. */
+    private const val THUMB_INDEX_PINCH_RATIO = 0.35f
 
     /**
      * Calcula el estado de cada uno de los 5 dedos de la mano usando geometría 3D.
@@ -29,7 +32,7 @@ object FingerAnalyzer {
         val thumbAngle = calculateInternalAngle(localLandmarks[2], localLandmarks[3], localLandmarks[4])
         // El pulgar tiene una articulación menos pronunciada, ajustamos la detección.
         val thumbExtended = isThumbExtended(localLandmarks)
-        states.add(FingerState(THUMB, thumbExtended, thumbAngle, localLandmarks[4] - localLandmarks[3]))
+        states.add(FingerState(THUMB, thumbExtended, thumbAngle, localLandmarks[4] - localLandmarks[2]))
 
         // 2. Index (Índice)
         // Puntos: MCP(5), PIP(6), DIP(7), TIP(8)
@@ -49,6 +52,25 @@ object FingerAnalyzer {
         states.add(FingerState(PINKY, pinkyAngle > EXTENSION_THRESHOLD, pinkyAngle, localLandmarks[20] - localLandmarks[18]))
 
         return states
+    }
+
+    /**
+     * Comprueba si las puntas del pulgar (4) e índice (8) están lo suficientemente cerca
+     * para el gesto F_OK, usando escala relativa a la mano (muñeca→MCP medio).
+     */
+    fun areThumbIndexTipsClose(localLandmarks: List<Vector3D>): Boolean {
+        if (localLandmarks.size < 21) return false
+
+        val thumbTip = localLandmarks[4]
+        val indexTip = localLandmarks[8]
+        val wrist = localLandmarks[0]
+        val middleMcp = localLandmarks[9]
+
+        val handScale = (middleMcp - wrist).magnitude()
+        if (handScale == 0f) return false
+
+        val tipDistance = (thumbTip - indexTip).magnitude()
+        return tipDistance / handScale < THUMB_INDEX_PINCH_RATIO
     }
 
     /**

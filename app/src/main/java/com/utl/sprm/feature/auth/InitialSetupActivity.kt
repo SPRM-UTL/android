@@ -47,9 +47,7 @@ class InitialSetupActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
-        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         
         setContentView(R.layout.activity_initial_setup)
         
@@ -65,7 +63,9 @@ class InitialSetupActivity : AppCompatActivity() {
         layoutStep1 = findViewById(R.id.layoutStep1)
         layoutStep2 = findViewById(R.id.layoutStep2)
         etNombreCasa = findViewById(R.id.etNombreCasa)
+        etNombreCasa.setText("Mi Casa")
         etNombreHabitacion = findViewById(R.id.etNombreHabitacion)
+        etNombreHabitacion.setText("Sala de estar")
         btnAnterior = findViewById(R.id.btnAnterior)
         btnSiguiente = findViewById(R.id.btnSiguiente)
         loadingOverlay = findViewById(R.id.loadingOverlay)
