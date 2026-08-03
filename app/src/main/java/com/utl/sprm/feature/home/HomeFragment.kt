@@ -1,31 +1,26 @@
 package com.utl.sprm.feature.home
 
 import com.utl.sprm.core.ui.adapters.DeviceAdapter
-import com.utl.sprm.feature.home.LugaresActivity
 import com.utl.sprm.feature.home.HomeTutorialHelper
 import com.utl.sprm.core.ui.adapters.AddDeviceAdapter
 import com.utl.sprm.feature.ai.domain.manager.SecuenciaConfigManager
 import com.utl.sprm.feature.ai.presentation.activities.AIVisionActivity
-import com.utl.sprm.core.db.models.Dispositivo
 
 import com.utl.sprm.R
+import com.utl.sprm.BuildConfig
 
-import android.graphics.Color
+import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
-import coil.load
 import androidx.constraintlayout.motion.widget.MotionLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -41,17 +36,16 @@ import com.utl.sprm.core.network.client.RetrofitClient
 import com.utl.sprm.core.network.client.SocketClient
 import com.utl.sprm.core.view.Snackbars
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.android.material.tabs.TabLayout
+import coil.load
+import coil.request.CachePolicy
+import coil.transform.CircleCropTransformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import android.graphics.Typeface
-import androidx.core.content.ContextCompat
 import com.utl.sprm.core.ui.dialogs.DeviceInfoDialog
 import com.utl.sprm.core.ui.dialogs.DeleteDeviceDialog
 import kotlinx.coroutines.withContext
@@ -87,6 +81,10 @@ class HomeFragment : Fragment() {
 
     private var dispositivosJob: kotlinx.coroutines.Job? = null
 
+    companion object {
+        private const val REQUEST_CODE_PROFILE = 1001
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -113,42 +111,74 @@ class HomeFragment : Fragment() {
     }
 
     private fun cargarFotoPerfil() {
-        val sharedPreferences = requireContext().getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
-        val profileImageUrl = sharedPreferences.getString("profileImageUrl", null)
-        val apiToken = sharedPreferences.getString("apiToken", "") ?: ""
-        val userId = sharedPreferences.getInt("userId", -1)
+        if (!isAdded) return
 
-        if (!profileImageUrl.isNullOrBlank()) {
-            ivProfile.load(profileImageUrl) {
+        val sharedPreferences = requireContext().getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
+        val rawUrl = sharedPreferences.getString("profileImageUrl", null)
+        val fullUrl = resolverUrlImagen(rawUrl)
+
+        if (!fullUrl.isNullOrBlank()) {
+            ivProfile.load(fullUrl) {
+                crossfade(true)
                 placeholder(R.drawable.ic_manordomo_sin_fondo)
                 error(R.drawable.ic_manordomo_sin_fondo)
-                crossfade(true)
+                memoryCachePolicy(CachePolicy.DISABLED)
+                diskCachePolicy(CachePolicy.DISABLED)
+                transformations(CircleCropTransformation())
             }
         } else {
             ivProfile.setImageResource(R.drawable.ic_manordomo_sin_fondo)
         }
 
-        // Siempre intentar actualizar la foto en segundo plano si tenemos sesión
+        val apiToken = sharedPreferences.getString("apiToken", "") ?: ""
+        val userId = sharedPreferences.getInt("userId", -1)
+
         if (apiToken.isNotEmpty() && userId != -1) {
-            viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                 try {
                     val authHeader = "Bearer $apiToken"
                     val response = RetrofitClient.apiService.getUsuario(authHeader, userId)
                     if (response.isSuccessful && response.body()?.success == true) {
-                        val newUrl = response.body()?.data?.rutaImagen
-                        if (!newUrl.isNullOrBlank() && newUrl != profileImageUrl) {
-                            sharedPreferences.edit().putString("profileImageUrl", newUrl).apply()
-                            ivProfile.load(newUrl) {
-                                placeholder(R.drawable.ic_manordomo_sin_fondo)
-                                error(R.drawable.ic_manordomo_sin_fondo)
-                                crossfade(true)
+                        val newRuta = response.body()?.data?.rutaImagen
+                        val newResolvedUrl = resolverUrlImagen(newRuta)
+
+                        if (!newResolvedUrl.isNullOrBlank() && newResolvedUrl != fullUrl) {
+                            sharedPreferences.edit().putString("profileImageUrl", newResolvedUrl).apply()
+
+                            withContext(Dispatchers.Main) {
+                                if (isAdded) {
+                                    ivProfile.load(newResolvedUrl) {
+                                        crossfade(true)
+                                        placeholder(R.drawable.ic_manordomo_sin_fondo)
+                                        error(R.drawable.ic_manordomo_sin_fondo)
+                                        memoryCachePolicy(CachePolicy.DISABLED)
+                                        diskCachePolicy(CachePolicy.DISABLED)
+                                        transformations(CircleCropTransformation())
+                                    }
+                                }
                             }
                         }
                     }
-                } catch (e: Exception) {
-                    // Ignorar error de red en background
-                }
+                } catch (_: Exception) { }
             }
+        }
+    }
+
+    private fun resolverUrlImagen(rutaImagen: String?): String? {
+        if (rutaImagen.isNullOrEmpty()) return null
+        return if (rutaImagen.startsWith("http")) {
+            rutaImagen
+        } else {
+            "${BuildConfig.BASE_URL.removeSuffix("/")}/${rutaImagen.removePrefix("/")}"
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CODE_PROFILE && resultCode == Activity.RESULT_OK) {
+            cargarFotoPerfil()
         }
     }
 
@@ -160,13 +190,12 @@ class HomeFragment : Fragment() {
     private fun iniciarPollingEstadoRed() {
         pollingJob?.cancel()
 
-        // Mostrar el último estado conocido inmediatamente (sin parpadear con "Comprobando...")
         val cache = requireContext().getSharedPreferences("CameraStatusCache", Context.MODE_PRIVATE)
-        val lastKnown = cache.getInt("camera_status", -1) // -1=sin dato, 0=offline, 1=online
+        val lastKnown = cache.getInt("camera_status", -1)
         when (lastKnown) {
             1 -> actualizarUiEstadoRed(true)
             0 -> actualizarUiEstadoRed(false)
-            else -> tvRedEstado.text = "Comprobando conexión..." // Solo la primera vez
+            else -> tvRedEstado.text = "Comprobando conexión..."
         }
 
         pollingJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -184,7 +213,6 @@ class HomeFragment : Fragment() {
                 val macs = response.body()?.connectedDevices ?: emptyList()
                 val activeIdentifiers = macs.toMutableSet()
 
-                // Hacer ping en paralelo a los dispositivos WIFI/LAN locales
                 val localDevices = deviceAdapter.currentList.filter { it.metodoVinculacion == "WIFI" || it.metodoVinculacion == "LAN" }
                 val onlineIps = withContext(Dispatchers.IO) {
                     localDevices.mapNotNull { dev ->
@@ -203,16 +231,17 @@ class HomeFragment : Fragment() {
                 }
                 activeIdentifiers.addAll(onlineIps)
 
-                deviceAdapter.actualizarEstados(activeIdentifiers)
-                actualizarDialogoInformacion(activeIdentifiers)
+                if (isAdded) {
+                    deviceAdapter.actualizarEstados(activeIdentifiers)
+                    actualizarDialogoInformacion(activeIdentifiers)
 
-                // Actualizar UI del Estado Red (Cámara)
-                val sharedPref = requireContext().getSharedPreferences("EspConfigPrefs", Context.MODE_PRIVATE)
-                val savedMac = sharedPref.getString("saved_mac_address", "") ?: ""
-                if (savedMac.isNotBlank()) {
-                    actualizarUiEstadoRed(activeIdentifiers.any { it.equals(savedMac, ignoreCase = true) })
-                } else {
-                    actualizarUiEstadoRed(false)
+                    val sharedPref = requireContext().getSharedPreferences("EspConfigPrefs", Context.MODE_PRIVATE)
+                    val savedMac = sharedPref.getString("saved_mac_address", "") ?: ""
+                    if (savedMac.isNotBlank()) {
+                        actualizarUiEstadoRed(activeIdentifiers.any { it.equals(savedMac, ignoreCase = true) })
+                    } else {
+                        actualizarUiEstadoRed(false)
+                    }
                 }
 
                 pollCount++
@@ -220,14 +249,18 @@ class HomeFragment : Fragment() {
                     refrescarEstadosDesdeServidor()
                 }
             } else {
+                if (isAdded) {
+                    deviceAdapter.actualizarEstados(emptySet())
+                    actualizarDialogoInformacion(emptySet())
+                    actualizarUiEstadoRed(false)
+                }
+            }
+        } catch (e: Exception) {
+            if (isAdded) {
                 deviceAdapter.actualizarEstados(emptySet())
                 actualizarDialogoInformacion(emptySet())
                 actualizarUiEstadoRed(false)
             }
-        } catch (e: Exception) {
-            deviceAdapter.actualizarEstados(emptySet())
-            actualizarDialogoInformacion(emptySet())
-            actualizarUiEstadoRed(false)
         }
     }
 
@@ -236,7 +269,7 @@ class HomeFragment : Fragment() {
             val sharedPref = requireContext().getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
             val token = sharedPref.getString("apiToken", "") ?: return
             val response = RetrofitClient.deviceService.getDispositivos("Bearer $token")
-            if (response.isSuccessful) {
+            if (response.isSuccessful && isAdded) {
                 val dispositivos = response.body()?.data ?: return
                 withContext(Dispatchers.IO) {
                     dispositivos.forEach { db.dispositivoDao().insertDispositivo(it) }
@@ -248,7 +281,7 @@ class HomeFragment : Fragment() {
                 if (savedMac.isBlank()) {
                     val camara = dispositivos.firstOrNull { d ->
                         d.tipo?.contains("cam", ignoreCase = true) == true ||
-                        d.tipo?.equals("ESP32-CAM", ignoreCase = true) == true
+                                d.tipo?.equals("ESP32-CAM", ignoreCase = true) == true
                     }
                     val mac = camara?.macBluetooth
                     if (!mac.isNullOrBlank()) {
@@ -287,12 +320,12 @@ class HomeFragment : Fragment() {
                     val dispositivo = withContext(Dispatchers.IO) {
                         db.dispositivoDao().getAllDispositivosOnce().find { it.macBluetooth.equals(savedMac, ignoreCase = true) }
                     }
-                    if (dispositivo != null) {
+                    if (dispositivo != null && isAdded) {
                         val intent = Intent(requireContext(), AIVisionActivity::class.java).apply {
                             putExtra("dispositivo_id", dispositivo.id)
                         }
                         startActivity(intent)
-                    } else {
+                    } else if (isAdded) {
                         Snackbars.info(mainHome, "La cámara aún no se ha sincronizado", Snackbar.LENGTH_SHORT).show()
                     }
                 }
@@ -334,7 +367,6 @@ class HomeFragment : Fragment() {
         )
     }
 
-    /* Controla sockets WI-FI/lan directamente por TCP sin pasar por el servidor */
     private fun toggleDispositivoTcp(dispositivo: com.utl.sprm.core.db.models.Dispositivo, encendido: Boolean) {
         val ip = dispositivo.ipAddress
         if (ip.isNullOrEmpty()) {
@@ -345,7 +377,7 @@ class HomeFragment : Fragment() {
             ).show()
             return
         }
-        val socketClient = SocketClient { /* silencioso */ }
+        val socketClient = SocketClient { }
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val command = if (encendido) {
@@ -357,22 +389,26 @@ class HomeFragment : Fragment() {
                     socketClient.sendTcpCommandBytes(ip, 5577, command)
                     db.dispositivoDao().updateEstadoEncendido(dispositivo.id, encendido)
                 }
-                deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, encendido)
-                try {
-                    RetrofitClient.deviceService.toggleAparato(dispositivo.id, encendido)
-                } catch (_: Exception) { /* ignorar si el backend falla */ }
-                Snackbars.success(
-                    mainHome,
-                    "${dispositivo.nombre} ${if (encendido) "encendido" else "apagado"}",
-                    Snackbar.LENGTH_SHORT
-                ).show()
+                if (isAdded) {
+                    deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, encendido)
+                    try {
+                        RetrofitClient.deviceService.toggleAparato(dispositivo.id, encendido)
+                    } catch (_: Exception) { }
+                    Snackbars.success(
+                        mainHome,
+                        "${dispositivo.nombre} ${if (encendido) "encendido" else "apagado"}",
+                        Snackbar.LENGTH_SHORT
+                    ).show()
+                }
             } catch (e: Exception) {
-                deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, !encendido)
-                Snackbars.error(
-                    mainHome,
-                    "${dispositivo.nombre}: no se pudo conectar. ¿Está encendido en la red?",
-                    Snackbar.LENGTH_LONG
-                ).show()
+                if (isAdded) {
+                    deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, !encendido)
+                    Snackbars.error(
+                        mainHome,
+                        "${dispositivo.nombre}: no se pudo conectar. ¿Está encendido en la red?",
+                        Snackbar.LENGTH_LONG
+                    ).show()
+                }
             }
         }
     }
@@ -390,20 +426,23 @@ class HomeFragment : Fragment() {
                     BluetoothController.enviarComando(command)
                     db.dispositivoDao().updateEstadoEncendido(dispositivo.id, encendido)
                 }
-                deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, encendido)
+                if (isAdded) {
+                    deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, encendido)
+                }
             } catch (e: Exception) {
-                deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, !encendido)
-                Snackbars.error(mainHome, "Error Bluetooth: ${e.message}", Snackbar.LENGTH_LONG).show()
+                if (isAdded) {
+                    deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, !encendido)
+                    Snackbars.error(mainHome, "Error Bluetooth: ${e.message}", Snackbar.LENGTH_LONG).show()
+                }
             }
         }
     }
 
-    /** Controla dispositivos ESP32 vía API del servidor (WebSocket). */
     private fun toggleDispositivoEsp32Api(dispositivo: com.utl.sprm.core.db.models.Dispositivo, isChecked: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val response = RetrofitClient.deviceService.toggleAparato(dispositivo.id, isChecked)
-                if (response.isSuccessful) {
+                if (response.isSuccessful && isAdded) {
                     val estadoConfirmado = response.body()?.estadoEncendido ?: isChecked
                     withContext(Dispatchers.IO) {
                         db.dispositivoDao().updateEstadoEncendido(dispositivo.id, estadoConfirmado)
@@ -414,7 +453,7 @@ class HomeFragment : Fragment() {
                         "${dispositivo.nombre} ${if (isChecked) "encendido" else "apagado"}",
                         Snackbar.LENGTH_SHORT
                     ).show()
-                } else {
+                } else if (isAdded) {
                     deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, !isChecked)
                     Snackbars.error(
                         mainHome,
@@ -423,12 +462,14 @@ class HomeFragment : Fragment() {
                     ).show()
                 }
             } catch (e: Exception) {
-                deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, !isChecked)
-                Snackbars.error(
-                    mainHome,
-                    "Error de red al intentar controlar ${dispositivo.nombre}.",
-                    Snackbar.LENGTH_LONG
-                ).show()
+                if (isAdded) {
+                    deviceAdapter.actualizarEstadoDispositivo(dispositivo.id, !isChecked)
+                    Snackbars.error(
+                        mainHome,
+                        "Error de red al intentar controlar ${dispositivo.nombre}.",
+                        Snackbar.LENGTH_LONG
+                    ).show()
+                }
             }
         }
     }
@@ -445,18 +486,26 @@ class HomeFragment : Fragment() {
                 loadingMessage = "Borrando dispositivo...",
                 apiCall = { RetrofitClient.deviceService.deleteDispositivo("Bearer $token", dispositivo.id) },
                 onSuccess = {
-                    eliminarDispositivoLocal(dispositivo)
-                    Snackbars.success(mainHome, "Dispositivo eliminado con éxito", Snackbar.LENGTH_SHORT).show()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        eliminarDispositivoLocal(dispositivo)
+                        if (isAdded) {
+                            Snackbars.success(mainHome, "Dispositivo eliminado con éxito", Snackbar.LENGTH_SHORT).show()
+                        }
+                    }
                 },
                 onError = { error ->
                     if (error == ApiHandler.RESOURCE_NOT_FOUND_MESSAGE) {
-                        eliminarDispositivoLocal(dispositivo)
-                        Snackbars.info(
-                            mainHome,
-                            "El dispositivo ya no existía en el servidor. Se limpió de tu lista.",
-                            Snackbar.LENGTH_LONG
-                        ).show()
-                    } else {
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            eliminarDispositivoLocal(dispositivo)
+                            if (isAdded) {
+                                Snackbars.info(
+                                    mainHome,
+                                    "El dispositivo ya no existía en el servidor. Se limpió de tu lista.",
+                                    Snackbar.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    } else if (isAdded) {
                         Snackbars.error(mainHome, "Error al eliminar: $error", Snackbar.LENGTH_LONG).show()
                     }
                 }
@@ -482,16 +531,6 @@ class HomeFragment : Fragment() {
 
         configurarAnimacionInicial()
         mostrarMensajeBienvenida()
-        mostrarTutorial()
-    }
-
-    private fun mostrarTutorial() {
-        HomeTutorialHelper().mostrarTutorial(
-            fragment = this,
-            vistaRaiz = vistaRaiz,
-            btnConfigurarRed = btnConfigurarRed,
-            rvDispositivos = rvDispositivos
-        )
     }
 
     private fun configurarInsets() {
@@ -510,7 +549,7 @@ class HomeFragment : Fragment() {
             }
 
             val headerBg = view.findViewById<View>(R.id.headerBackground)
-            if (headerBg != null && view is androidx.constraintlayout.motion.widget.MotionLayout) {
+            if (headerBg != null && view is MotionLayout) {
                 val newHeight = bars.top + (165 * resources.displayMetrics.density).toInt()
 
                 val startSet = view.getConstraintSet(R.id.start)
@@ -543,7 +582,9 @@ class HomeFragment : Fragment() {
 
     private fun cargarIconos() {
         iconWifi.setImageResource(R.drawable.wifi)
-        iconWifi.imageTintList = ColorStateList.valueOf(requireContext().getColor(R.color.white))
+        if (isAdded) {
+            iconWifi.imageTintList = ColorStateList.valueOf(requireContext().getColor(R.color.white))
+        }
     }
 
     private fun configurarAnimacionInicial() {
@@ -591,7 +632,8 @@ class HomeFragment : Fragment() {
 
         vistaRaiz.findViewById<View>(R.id.profileCircle)?.setOnClickListener {
             val intent = Intent(requireContext(), ProfileActivity::class.java)
-            startActivity(intent)
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_CODE_PROFILE)
         }
 
         vistaRaiz.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnAdministrarLugares)?.setOnClickListener {
@@ -608,8 +650,10 @@ class HomeFragment : Fragment() {
 
     private fun cargarRecycler() {
         val addDeviceAdapter = AddDeviceAdapter {
-            val intent = Intent(requireContext(), SelectTypeDevice::class.java)
-            startActivity(intent)
+            if (isAdded) {
+                val intent = Intent(requireContext(), SelectTypeDevice::class.java)
+                startActivity(intent)
+            }
         }
 
         rvDispositivos.layoutManager = GridLayoutManager(requireContext(), 2)
@@ -623,7 +667,7 @@ class HomeFragment : Fragment() {
         dispositivosJob = viewLifecycleOwner.lifecycleScope.launch {
             val flow = db.dispositivoDao().getAllDispositivos()
             flow.collectLatest { dispositivos ->
-                if (!isLoggingOut) {
+                if (!isLoggingOut && isAdded) {
                     val dispositivosFiltrados = dispositivos.filter {
                         !it.tipo.equals("Cámara", ignoreCase = true) &&
                                 !it.tipo.equals("Cámara ESP32", ignoreCase = true) &&
@@ -639,8 +683,10 @@ class HomeFragment : Fragment() {
     }
 
     private fun actualizarNombreUsuario() {
-        val sharedPref = requireContext().getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
-        tvUsuario.text = sharedPref.getString("userName", "Mayordomo")
+        if (isAdded) {
+            val sharedPref = requireContext().getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
+            tvUsuario.text = sharedPref.getString("userName", "Mayordomo")
+        }
     }
 
     private fun cargarDatosUsuario() {
@@ -652,15 +698,13 @@ class HomeFragment : Fragment() {
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
                     val response = RetrofitClient.apiService.getUsuario("Bearer $token", userId)
-                    if (response.isSuccessful && response.body()?.data != null) {
+                    if (response.isSuccessful && response.body()?.data != null && isAdded) {
                         val nombre = response.body()?.data?.nombre ?: ""
                         val primerNombre = nombre.split(" ").firstOrNull() ?: "Mayordomo"
                         tvUsuario.text = "Hola, $primerNombre"
                         sharedPref.edit().putString("userName", primerNombre).apply()
                     }
-                } catch (e: Exception) {
-                    // Ignorar error de red silenciosamente
-                }
+                } catch (_: Exception) { }
             }
         }
     }
@@ -682,14 +726,14 @@ class HomeFragment : Fragment() {
                     RetrofitClient.deviceService.getDispositivos("Bearer $token")
                 },
                 onSuccess = { dispositivosResponse ->
+                    if (!isAdded) return@safeApiCall
                     val dispositivos = dispositivosResponse.data
                     deviceAdapter.sincronizarEstadosDesdeDispositivos(dispositivos)
-                    withContext(Dispatchers.IO) {
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                         db.dispositivoDao().deleteAllDispositivos()
                         db.dispositivoDao().insertAll(dispositivos)
                     }
 
-                    // Sincronizar Casas
                     ApiHandler.safeApiCall(
                         activity = requireActivity(),
                         showLoading = false,
@@ -699,8 +743,9 @@ class HomeFragment : Fragment() {
                             RetrofitClient.casaService.getCasas("Bearer $token")
                         },
                         onSuccess = { response ->
+                            if (!isAdded) return@safeApiCall
                             val casas = response.data
-                            withContext(Dispatchers.IO) {
+                            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                                 db.casaDao().deleteAllCasas()
                                 if (casas != null) {
                                     db.casaDao().insertAll(casas)
@@ -721,14 +766,13 @@ class HomeFragment : Fragment() {
                                                     db.habitacionDao().insertAll(it)
                                                 }
                                             }
-                                        } catch (e: Exception) {}
+                                        } catch (_: Exception) {}
                                     }
                                 }
                             }
                         }
                     )
 
-                    // Sincronizar Gestos y Convertirlos a Combos (ComboEntity)
                     ApiHandler.safeApiCall(
                         activity = requireActivity(),
                         showLoading = false,
@@ -738,18 +782,16 @@ class HomeFragment : Fragment() {
                             RetrofitClient.gestureService.getGestos("Bearer $token")
                         },
                         onSuccess = { gestosResponse ->
+                            if (!isAdded) return@safeApiCall
                             val gestos = gestosResponse.data
                             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                                // 1. Guardar en la tabla de gestos en Room
                                 db.gestoDao().deleteAllGestos()
                                 db.gestoDao().insertAll(gestos)
 
-                                // 2. Transformar gestos a objetos Combo
                                 val combosConvertidos = gestos.map { gesto ->
                                     SecuenciaConfigManager.gestoToCombo(gesto, dispositivos)
                                 }
 
-                                // 3. Guardar en la tabla 'combos' (ComboEntity)
                                 SecuenciaConfigManager.saveCombos(requireContext(), combosConvertidos)
                             }
                         }
@@ -763,21 +805,25 @@ class HomeFragment : Fragment() {
         btnConfigurarRed.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                startActivity(
-                    Intent(requireContext(), EspConfigActivity::class.java).apply {
-                        putExtra(EspConfigActivity.EXTRA_MODO_SOCKET, true)
-                        putExtra(EspConfigActivity.EXTRA_TIPO_DISPOSITIVO, "ESP32-CAM")
-                    }
-                )
+                if (isAdded) {
+                    startActivity(
+                        Intent(requireContext(), EspConfigActivity::class.java).apply {
+                            putExtra(EspConfigActivity.EXTRA_MODO_SOCKET, true)
+                            putExtra(EspConfigActivity.EXTRA_TIPO_DISPOSITIVO, "ESP32-CAM")
+                        }
+                    )
+                }
                 delay(1000)
             } finally {
-                btnConfigurarRed.isEnabled = true
+                if (isAdded) {
+                    btnConfigurarRed.isEnabled = true
+                }
             }
         }
     }
 
     private fun actualizarUiEstadoRed(isConnected: Boolean) {
-        // Guardar el último estado para mostrarlo inmediatamente en próximas visitas
+        if (!isAdded) return
         requireContext().getSharedPreferences("CameraStatusCache", Context.MODE_PRIVATE)
             .edit().putInt("camera_status", if (isConnected) 1 else 0).apply()
 
@@ -793,5 +839,4 @@ class HomeFragment : Fragment() {
             iconWifiContainer.setCardBackgroundColor(requireContext().getColor(R.color.text_grey))
         }
     }
-
 }

@@ -8,12 +8,11 @@ import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.utl.sprm.core.db.init.AppDatabase
 import com.utl.sprm.core.db.models.Casa
@@ -46,17 +45,32 @@ class InitialSetupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        WindowCompat.setDecorFitsSystemWindows(window, true)
-        
+
+        // 1. Dibujar Edge-to-Edge para cubrir la barra de estado
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        // 2. Transparencias para permitir ver el header teal detrás
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+
+        // 3. Estilo de íconos de la barra de estado: BLANCOS
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = true
+        }
+
         setContentView(R.layout.activity_initial_setup)
-        
+
         db = AppDatabase.getDatabase(this)
 
         val root = findViewById<View>(R.id.rootInitialSetup)
+
+        // 4. Insets: paddingTop en 0 para no empujar el header azul
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+
+            v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom + ime.bottom)
             insets
         }
 
@@ -103,6 +117,7 @@ class InitialSetupActivity : AppCompatActivity() {
         if (currentStep == 1) {
             layoutStep1.visibility = View.VISIBLE
             layoutStep2.visibility = View.GONE
+            // Reservamos el espacio visual para evitar desajustes verticales
             btnAnterior.visibility = View.INVISIBLE
             btnSiguiente.text = "Siguiente"
         } else {
@@ -117,7 +132,7 @@ class InitialSetupActivity : AppCompatActivity() {
         loadingOverlay.visibility = View.VISIBLE
         btnAnterior.isEnabled = false
         btnSiguiente.isEnabled = false
-        
+
         val sharedPref = getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
         val token = sharedPref.getString("apiToken", "") ?: ""
         val userId = sharedPref.getInt("userId", 0)
@@ -125,7 +140,7 @@ class InitialSetupActivity : AppCompatActivity() {
         lifecycleScope.launch {
             // 1. Crear Casa
             val nuevaCasa = Casa(id = 0, nombre = nombreCasa, skUsuarioId = userId)
-            
+
             ApiHandler.safeApiCall(
                 activity = this@InitialSetupActivity,
                 showLoading = true,
@@ -135,14 +150,14 @@ class InitialSetupActivity : AppCompatActivity() {
                 onSuccess = { casaResponse ->
                     if (casaResponse.data != null) {
                         val casaCreada = casaResponse.data
-                        
+
                         withContext(Dispatchers.IO) {
                             db.casaDao().insertAll(listOf(casaCreada))
                         }
 
                         // 2. Crear Habitación
                         val nuevaHab = Habitacion(id = 0, nombre = nombreHabitacion, skCasaId = casaCreada.id)
-                        
+
                         ApiHandler.safeApiCall(
                             activity = this@InitialSetupActivity,
                             showLoading = true,
@@ -154,8 +169,7 @@ class InitialSetupActivity : AppCompatActivity() {
                                     withContext(Dispatchers.IO) {
                                         db.habitacionDao().insertAll(listOf(habResponse.data))
                                     }
-                                    
-                                    // Todo correcto, ir al Home
+
                                     loadingOverlay.visibility = View.GONE
                                     val intent = Intent(this@InitialSetupActivity, HomeActivity::class.java)
                                     intent.putExtra("SHOW_WELCOME", true)
@@ -179,7 +193,7 @@ class InitialSetupActivity : AppCompatActivity() {
             )
         }
     }
-    
+
     private fun mostrarError(mensaje: String) {
         loadingOverlay.visibility = View.GONE
         btnAnterior.isEnabled = true

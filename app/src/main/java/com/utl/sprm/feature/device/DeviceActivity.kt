@@ -1,4 +1,5 @@
 package com.utl.sprm.feature.device
+
 import com.utl.sprm.core.ui.adapters.DeviceAdapter
 import com.utl.sprm.core.ui.adapters.BluetoothDeviceAdapter
 import com.utl.sprm.core.network.client.SocketClient
@@ -86,16 +87,23 @@ class DeviceActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(vistaRaiz) { v, insets ->
             val barras = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(barras.left, barras.top, barras.right, 0)
-            
+
             // Ajustar el margen del FAB para que no lo tape la barra de navegación
-            val fab = findViewById<View>(R.id.fabAddDevice)
-            val params = fab.layoutParams as android.view.ViewGroup.MarginLayoutParams
-            params.bottomMargin = barras.bottom + (16 * resources.displayMetrics.density).toInt()
-            fab.layoutParams = params
+            findViewById<View>(R.id.fabAddDevice)?.let { fab ->
+                val params = fab.layoutParams as android.view.ViewGroup.MarginLayoutParams
+                params.bottomMargin = barras.bottom + (16 * resources.displayMetrics.density).toInt()
+                fab.layoutParams = params
+            }
 
             // Añadir padding al recycler para que el último item se vea bien
-            val rv = findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvDevices)
-            rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, barras.bottom)
+            findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvDevices)?.let { rv ->
+                rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, barras.bottom)
+            }
+
+            // Ajustar padding inferior del contenedor scrollable para pantallas que usan contentLayout
+            findViewById<androidx.core.widget.NestedScrollView>(R.id.contentLayout)?.let { scroll ->
+                scroll.setPadding(scroll.paddingLeft, scroll.paddingTop, scroll.paddingRight, barras.bottom + (16 * resources.displayMetrics.density).toInt())
+            }
 
             insets
         }
@@ -103,7 +111,7 @@ class DeviceActivity : AppCompatActivity() {
         baseDatos     = AppDatabase.getDatabase(this)
         gestorBluetooth = BluetoothScanManager(this)
 
-        findViewById<ImageView>(R.id.btnBack).setOnClickListener {
+        findViewById<ImageView>(R.id.btnBack)?.setOnClickListener {
             onBackPressedDispatcher.onBackPressed()
         }
 
@@ -121,11 +129,11 @@ class DeviceActivity : AppCompatActivity() {
         val abrirAgregar  = intent.getBooleanExtra("ABRIR_FORMULARIO_AGREGAR", false)
 
         val fab = findViewById<FloatingActionButton>(R.id.fabAddDevice)
-        fab.setOnClickListener { mostrarDialogoDispositivo(null) }
+        fab?.setOnClickListener { mostrarDialogoDispositivo(null) }
 
         when {
             dispositivoId != -1 -> {
-                fab.visibility = View.GONE
+                fab?.visibility = View.GONE
                 lifecycleScope.launch {
                     val dispositivo = baseDatos.dispositivoDao().getDispositivoById(dispositivoId)
                     mostrarDialogoDispositivo(dispositivo)
@@ -141,7 +149,7 @@ class DeviceActivity : AppCompatActivity() {
     }
 
     private fun configurarListaDispositivos() {
-        val rvDispositivos = findViewById<RecyclerView>(R.id.rvDevices)
+        val rvDispositivos = findViewById<RecyclerView>(R.id.rvDevices) ?: return
         rvDispositivos.layoutManager = GridLayoutManager(this, 2)
         adaptadorDispositivos = DeviceAdapter(
             onEditClick   = { mostrarDialogoDispositivo(it) },
@@ -249,7 +257,7 @@ class DeviceActivity : AppCompatActivity() {
                 socketClient.sendTcpCommandBytes(ip, 5577, command)
                 Log.d("DeviceActivity", "toggleDispositivoWifi: Comando enviado exitosamente")
                 reportarEstadoAlBackend(dispositivo, encendido)
-                
+
             } catch (e: Exception) {
                 Log.e("DeviceActivity", "Error toggle WIFI: ${e.message}")
                 adaptadorDispositivos.actualizarEstadoDispositivo(dispositivo.id, !encendido)
@@ -324,12 +332,12 @@ class DeviceActivity : AppCompatActivity() {
             try {
                 val preferencias = getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
                 val token = preferencias.getString("apiToken", "") ?: ""
-                
+
                 val request = com.utl.sprm.core.network.api.EstadoLocalRequest(encendido)
                 val response = withContext(Dispatchers.IO) {
                     RetrofitClient.deviceService.setEstadoLocal("Bearer $token", dispositivo.id, request)
                 }
-                
+
                 if (!response.isSuccessful) {
                     Log.w("DeviceActivity", "reportarEstadoAlBackend: Falló al reportar. HTTP ${response.code()}")
                 } else {

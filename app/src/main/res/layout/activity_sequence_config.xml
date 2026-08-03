@@ -77,13 +77,13 @@
                 app:cardElevation="3dp"
                 app:strokeColor="#F0F3F7"
                 app:strokeWidth="1dp">
-                
+
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="16dp"
                     android:background="?attr/selectableItemBackground">
-                    
+
                     <TextView
                         android:id="@+id/tvComboNameTitle"
                         android:layout_width="wrap_content"
@@ -134,13 +134,13 @@
                 app:cardElevation="3dp"
                 app:strokeColor="#F0F3F7"
                 app:strokeWidth="1dp">
-                
+
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="16dp"
                     android:background="?attr/selectableItemBackground">
-                    
+
                     <TextView
                         android:id="@+id/tvIconTitle"
                         android:layout_width="wrap_content"
@@ -151,7 +151,7 @@
                         android:textStyle="bold"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintStart_toStartOf="parent"/>
-                        
+
                     <ImageView
                         android:id="@+id/ivComboIcon"
                         android:layout_width="32dp"
@@ -174,82 +174,26 @@
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Card Activador -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardActivator"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="3dp"
-                app:strokeColor="#F0F3F7"
-                app:strokeWidth="1dp">
-                
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="16dp"
-                    android:background="?attr/selectableItemBackground">
-                    
-                    <TextView
-                        android:id="@+id/tvActivatorTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Gesto Activador"
-                        android:textColor="#6F7E8E"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"/>
-
-                    <TextView
-                        android:id="@+id/tvActivatorDesc"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginEnd="16dp"
-                        android:text="Ninguno"
-                        android:textColor="#073F4C"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        app:layout_constraintTop_toBottomOf="@id/tvActivatorTitle"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivActivatorEdit"/>
-
-                    <ImageView
-                        android:id="@+id/ivActivatorEdit"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@android:drawable/ic_menu_edit"
-                        app:tint="@color/teal_primary"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintBottom_toBottomOf="parent"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Card VoiceCommand -->
+            <!-- Card VoiceCommand (Oculta) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardVoiceCommand"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="24dp"
                 android:layout_marginTop="12dp"
+                android:visibility="gone"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="3dp"
                 app:strokeColor="#F0F3F7"
                 app:strokeWidth="1dp">
-                
+
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="16dp"
                     android:background="?attr/selectableItemBackground">
-                    
+
                     <TextView
                         android:id="@+id/tvVoiceCommandTitle"
                         android:layout_width="wrap_content"
@@ -287,7 +231,7 @@
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
-            
+
             <!-- Card Steps Summary -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardStepsSummary"
@@ -300,13 +244,13 @@
                 app:cardElevation="3dp"
                 app:strokeColor="#F0F3F7"
                 app:strokeWidth="1dp">
-                
+
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="16dp"
                     android:background="?attr/selectableItemBackground">
-                    
+
                     <TextView
                         android:id="@+id/tvStepsTitle"
                         android:layout_width="wrap_content"
@@ -357,13 +301,13 @@
                 app:cardElevation="3dp"
                 app:strokeColor="#F0F3F7"
                 app:strokeWidth="1dp">
-                
+
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="16dp"
                     android:background="?attr/selectableItemBackground">
-                    
+
                     <TextView
                         android:id="@+id/tvAccionTitle"
                         android:layout_width="wrap_content"
@@ -429,7 +373,7 @@
             android:layout_marginHorizontal="24dp"
             android:layout_marginBottom="24dp"
             android:layout_marginTop="8dp"/>
-            
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

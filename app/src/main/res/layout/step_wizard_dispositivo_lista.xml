@@ -15,14 +15,6 @@
         android:orientation="vertical"
         android:layout_marginBottom="16dp">
 
-        <ImageView
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:src="@drawable/ic_manordomo_sin_fondo"
-            app:tint="@color/teal_primary"
-            android:alpha="0.85"
-            android:layout_marginBottom="16dp"/>
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
