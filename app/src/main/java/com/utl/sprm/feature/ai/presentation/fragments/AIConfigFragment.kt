@@ -96,6 +96,31 @@ class AIConfigFragment : Fragment() {
                     foundIp = camerasInDb.firstOrNull { !it.ipAddress.isNullOrEmpty() }?.ipAddress ?: ""
                 }
                 
+                // Si la IP sigue vacía, intentar obtenerla desde el servidor (API)
+                if (foundIp.isEmpty()) {
+                    try {
+                        val sesionPrefs = requireContext().getSharedPreferences("SesionApp", android.content.Context.MODE_PRIVATE)
+                        val token = sesionPrefs.getString("apiToken", "") ?: ""
+                        if (token.isNotEmpty()) {
+                            val response = com.utl.sprm.core.network.client.RetrofitClient.deviceService.getDispositivos("Bearer $token")
+                            if (response.isSuccessful) {
+                                val dispositivos = response.body()?.data ?: emptyList()
+                                foundIp = dispositivos.filter {
+                                    val tipo = it.tipo?.lowercase() ?: ""
+                                    (tipo.contains("cam") || tipo.contains("ámara") || tipo.contains("amara")) && !it.ipAddress.isNullOrEmpty()
+                                }.firstOrNull()?.ipAddress ?: ""
+                                
+                                if (foundIp.isNotEmpty()) {
+                                    cameraExists = true
+                                    db.dispositivoDao().insertAll(dispositivos)
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("AIConfig", "Error al obtener IP de API", e)
+                    }
+                }
+                
                 if (foundIp.isNotEmpty()) {
                     try {
                         val url = java.net.URL("http://$foundIp/")
