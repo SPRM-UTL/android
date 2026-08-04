@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 class SecuenciaConfigActivity : AppCompatActivity() {
 
     private lateinit var tvComboNameDesc: TextView
+    private lateinit var tvActivadorDesc: TextView
     private lateinit var tvStepsDesc: TextView
     private lateinit var tvAccionDesc: TextView
     private lateinit var btnSave: Button
@@ -67,12 +68,24 @@ class SecuenciaConfigActivity : AppCompatActivity() {
                 val newStep = PasoSecuencia(nombreGesto, manoObjetivo, frames)
 
                 when (extraType) {
+                    "ACTIVADOR" -> {
+                        val yaExisteEnPasos = adapter.pasos.any {
+                            it.nombreGesto.equals(nombreGesto, ignoreCase = true)
+                        }
+                        if (yaExisteEnPasos) {
+                            mostrarAdvertenciaDuplicado(
+                                "Gesto Duplicado",
+                                "El gesto '$nombreGesto' ya forma parte de los pasos."
+                            )
+                            return@registerForActivityResult
+                        }
+                        comboActual.activador = newStep
+                        updateHeaders()
+                    }
+                    
                     "STEP" -> {
                         val yaExisteEnPasos = adapter.pasos.any {
-                            it.nombreGesto.equals(
-                                nombreGesto,
-                                ignoreCase = true
-                            )
+                            it.nombreGesto.equals(nombreGesto, ignoreCase = true)
                         }
 
                         if (yaExisteEnPasos) {
@@ -201,6 +214,7 @@ class SecuenciaConfigActivity : AppCompatActivity() {
 
         findViewById<android.widget.ImageButton>(R.id.btnBack).setOnClickListener { finish() }
         tvComboNameDesc = findViewById(R.id.tvComboNameDesc)
+        tvActivadorDesc = findViewById(R.id.tvActivadorDesc)
         tvStepsDesc = findViewById(R.id.tvStepsDesc)
         tvAccionDesc = findViewById(R.id.tvAccionDesc)
         btnSave = findViewById(R.id.btnSave)
@@ -374,6 +388,10 @@ class SecuenciaConfigActivity : AppCompatActivity() {
             bottomSheetDialog.show()
         }
 
+        findViewById<View>(R.id.cardActivador).setOnClickListener {
+            launchWizard("ACTIVADOR", comboActual.activador)
+        }
+
         findViewById<View>(R.id.cardStepsSummary).setOnClickListener {
             val bottomSheetView = layoutInflater.inflate(R.layout.bottom_sheet_steps, null)
             val bottomSheetDialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
@@ -498,6 +516,12 @@ class SecuenciaConfigActivity : AppCompatActivity() {
     private fun updateHeaders() {
         tvComboNameDesc.text = comboActual.name.ifBlank { "Sin Nombre" }
         tvStepsDesc.text = "${comboActual.pasos.size} paso(s) configurado(s)"
+
+        if (comboActual.activador != null) {
+            tvActivadorDesc.text = comboActual.activador!!.nombreGesto
+        } else {
+            tvActivadorDesc.text = "Ninguno"
+        }
 
         val ivComboIcon = findViewById<android.widget.ImageView>(R.id.ivComboIcon)
         if (ivComboIcon != null) {

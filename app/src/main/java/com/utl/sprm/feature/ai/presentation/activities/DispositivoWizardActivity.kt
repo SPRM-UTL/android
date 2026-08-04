@@ -102,7 +102,14 @@ class DispositivoWizardActivity : AppCompatActivity() {
         rvDispositivos.layoutManager = LinearLayoutManager(this)
 
         lifecycleScope.launch {
-            val listaDispositivos = db.dispositivoDao().getAllDispositivosOnce()
+            val listaDispositivos = db.dispositivoDao().getAllDispositivosOnce().filter {
+                val tipo = it.tipo ?: ""
+                !tipo.equals("Cámara", ignoreCase = true) &&
+                !tipo.equals("Cámara ESP32", ignoreCase = true) &&
+                !tipo.equals("Camara", ignoreCase = true) &&
+                !tipo.equals("Camara ESP32", ignoreCase = true) &&
+                !tipo.equals("ESP32-CAM", ignoreCase = true)
+            }
             if (listaDispositivos.isEmpty()) {
                 mostrarDialogoSinDispositivos()
             } else {
