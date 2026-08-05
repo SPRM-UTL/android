@@ -69,8 +69,6 @@ class DeviceInfoDialog(
         dialogView.findViewById<TextView>(R.id.tvDialogHabitacion).text = dispositivo.nombreHabitacion ?: "Sin asignar"
         dialogView.findViewById<TextView>(R.id.tvDialogTipo).text = dispositivo.tipo ?: "Desconocido"
         dialogView.findViewById<TextView>(R.id.tvDialogIp).text = dispositivo.ipAddress ?: "Desconocido"
-        dialogView.findViewById<TextView>(R.id.tvDialogFirmware).text = "N/A"
-        dialogView.findViewById<TextView>(R.id.tvDialogRssi).text = "N/A"
         dialogView.findViewById<TextView>(R.id.tvDialogUltimaConexion).text = dispositivo.fechaEstadoActualizado ?: "Desconocido"
         var tiempoActivoStr = "N/A"
         if (dispositivo.estadoEncendido == true && !dispositivo.fechaEstadoActualizado.isNullOrEmpty()) {

@@ -128,7 +128,7 @@ object CustomDialog {
             }
 
             DialogType.INFO -> {
-                val color = Color.parseColor("#2196F3")
+                val color = activity.getColor(R.color.teal_primary)
                 statusIcon.setImageResource(R.drawable.info)
                 statusIcon.setColorFilter(Color.WHITE)
                 logoCard.setCardBackgroundColor(color)
@@ -187,6 +187,50 @@ object CustomDialog {
             titleDialog,
             subtitleDialog,
             DialogType.SUCCESS
+        )
+
+        btnPositive.visibility = View.VISIBLE
+        btnNegative.visibility = View.GONE
+
+        btnPositive.text = "Aceptar"
+
+        btnPositive.setOnClickListener {
+            dismissDialog()
+            acceptAction()
+        }
+    }
+
+    fun showWarningDialog(
+        titleDialog: String,
+        subtitleDialog: String,
+        acceptAction: () -> Unit
+    ) {
+        showDialog(
+            titleDialog,
+            subtitleDialog,
+            DialogType.WARNING
+        )
+
+        btnPositive.visibility = View.VISIBLE
+        btnNegative.visibility = View.GONE
+
+        btnPositive.text = "Aceptar"
+
+        btnPositive.setOnClickListener {
+            dismissDialog()
+            acceptAction()
+        }
+    }
+
+    fun showInfoDialog(
+        titleDialog: String,
+        subtitleDialog: String,
+        acceptAction: () -> Unit
+    ) {
+        showDialog(
+            titleDialog,
+            subtitleDialog,
+            DialogType.INFO
         )
 
         btnPositive.visibility = View.VISIBLE

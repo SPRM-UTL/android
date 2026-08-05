@@ -24,6 +24,18 @@ object CameraSharedState {
     var lastHandResult: HandLandmarkerResult? = null
 
     @Volatile
+    var debugLog: String = ""
+
+    fun appendLog(message: String) {
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
+        val logLine = "[$time] $message\n"
+        debugLog += logLine
+        if (debugLog.length > 5000) {
+            debugLog = debugLog.substring(debugLog.length - 5000)
+        }
+        android.util.Log.d("ManordomoDebug", message)
+    }
+    @Volatile
     var currentAction: String = "Ninguno"
 
     @Volatile
