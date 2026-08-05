@@ -315,9 +315,7 @@ class BackgroundCameraService : LifecycleService() {
                             processBitmap(bitmap)
                         },
                         onError = { errorMsg ->
-                            val prefs = getSharedPreferences("EspConfigPrefs", android.content.Context.MODE_PRIVATE)
-                            prefs.edit().remove("saved_device_ip").apply()
-                            
+
                             CameraSharedState.lastError = errorMsg
                             updateNotification("Error Cámara Wi-Fi", errorMsg)
                             Log.e("BackgroundCameraService", "Stream Error: $errorMsg")

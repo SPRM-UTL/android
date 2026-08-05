@@ -8,6 +8,7 @@ import com.utl.sprm.core.network.wifi.*
 import com.utl.sprm.core.network.stream.*
 import android.graphics.BitmapFactory
 import android.util.Log
+import com.utl.sprm.feature.ai.data.state.CameraSharedState
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -28,16 +29,20 @@ class MjpegStreamReader(
             var connection: HttpURLConnection? = null
             var inputStream: InputStream? = null
             try {
+                CameraSharedState.appendLog("Conectando a: $urlString")
                 val url = URL(urlString)
                 connection = url.openConnection() as HttpURLConnection
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
                 
+                CameraSharedState.appendLog("Esperando respuesta HTTP...")
                 if (connection.responseCode != 200) {
+                    CameraSharedState.appendLog("Error HTTP: ${connection.responseCode}")
                     onError?.invoke("Cámara ocupada o inaccesible (Código HTTP: ${connection.responseCode})")
                     return@thread
                 }
 
+                CameraSharedState.appendLog("Conexión HTTP 200 OK. Leyendo stream...")
                 inputStream = connection.inputStream
                 
                 var soiIndex = -1
@@ -99,8 +104,10 @@ class MjpegStreamReader(
                     }
                 }
             } catch (e: Exception) {
+                val errorStr = "Excepción: ${e.javaClass.simpleName} - ${e.message}"
+                CameraSharedState.appendLog(errorStr)
                 Log.e("MjpegStreamReader", "Error reading stream: ${e.message}", e)
-                onError?.invoke("Error de red: ${e.message}")
+                onError?.invoke(errorStr)
             } finally {
                 try { inputStream?.close() } catch (e: Exception) {}
                 connection?.disconnect()

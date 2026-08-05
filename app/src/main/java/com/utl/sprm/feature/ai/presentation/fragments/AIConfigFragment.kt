@@ -139,7 +139,7 @@ class AIConfigFragment : Fragment() {
                 }
             }
             
-            if (!cameraExists || !isOnline) {
+            if (!cameraExists) {
                 rbCamWifi.isEnabled = false
                 rbCamWifi.text = "Cámara Wi-Fi IP (No configurada)"
                 btnResetWifi.visibility = View.GONE
@@ -150,7 +150,11 @@ class AIConfigFragment : Fragment() {
                 }
             } else {
                 rbCamWifi.isEnabled = true
-                rbCamWifi.text = "Cámara Wi-Fi IP"
+                if (isOnline) {
+                    rbCamWifi.text = "Cámara Wi-Fi IP"
+                } else {
+                    rbCamWifi.text = "Cámara Wi-Fi IP (Fuera de línea)"
+                }
                 btnResetWifi.visibility = View.VISIBLE
             }
         }

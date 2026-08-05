@@ -44,6 +44,9 @@ interface DispositivoDao {
     @Query("DELETE FROM dispositivos")
     suspend fun deleteAllDispositivos(): Int
 
-    @Query("SELECT ip_address FROM dispositivos WHERE tipo LIKE '%amara%' AND ip_address IS NOT NULL AND ip_address != '' LIMIT 1")
+    @Query("SELECT ip_address FROM dispositivos WHERE (tipo LIKE '%amara%' OR tipo LIKE '%cam%' OR tipo LIKE '%cámara%') AND ip_address IS NOT NULL AND ip_address != '' ORDER BY id DESC LIMIT 1")
     suspend fun getIpCamaraDisponible(): String?
+
+    @Query("SELECT * FROM dispositivos WHERE (tipo LIKE '%amara%' OR tipo LIKE '%cam%' OR tipo LIKE '%cámara%') AND ip_address IS NOT NULL AND ip_address != ''")
+    suspend fun getAllCamaras(): List<Dispositivo>
 }

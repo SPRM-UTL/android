@@ -9,6 +9,7 @@ import com.utl.sprm.feature.ai.presentation.views.OverlayView
 import com.utl.sprm.feature.ai.presentation.activities.ScheduleActivity
 import com.utl.sprm.feature.ai.presentation.activities.SecuenciaConfigActivity
 import com.utl.sprm.feature.ai.presentation.fragments.AIMonitorFragment
+import kotlinx.coroutines.*
 
 import android.Manifest
 import android.content.Context
@@ -55,7 +56,12 @@ class AIMonitorFragment : Fragment() {
     private lateinit var switchService: SwitchCompat
     private lateinit var btnInfo: ImageButton
     private lateinit var tvNoCameraInfo: TextView
+    private lateinit var tvDebugLog: TextView
+    private lateinit var svDebugLog: android.widget.ScrollView
     private lateinit var btnGuardarAccion: ExtendedFloatingActionButton
+
+    private var pingJob: Job? = null
+    private var bottomSheetDialog: BottomSheetDialog? = null
 
     // Dirty-flag: evitar setImageBitmap si el bitmap no cambió
     private var lastShownBitmap: android.graphics.Bitmap? = null
@@ -113,6 +119,9 @@ class AIMonitorFragment : Fragment() {
                 tvNoCameraInfo.setTextColor(android.graphics.Color.WHITE)
                 tvNoCameraInfo.visibility = View.VISIBLE
             }
+
+            svDebugLog.visibility = View.GONE
+
             uiHandler.postDelayed(this, 33) // ~30 fps
         }
     }
@@ -127,6 +136,8 @@ class AIMonitorFragment : Fragment() {
         switchService = view.findViewById(R.id.switchService)
         btnInfo = view.findViewById(R.id.btnInfo)
         tvNoCameraInfo = view.findViewById(R.id.tvNoCameraInfo)
+        tvDebugLog = view.findViewById(R.id.tvDebugLog)
+        svDebugLog = view.findViewById(R.id.svDebugLog)
         btnGuardarAccion = view.findViewById(R.id.btnGuardarAccion)
 
         btnInfo.setOnClickListener {
@@ -201,110 +212,160 @@ class AIMonitorFragment : Fragment() {
     }
 
     private fun checkEspCamera() {
-        val prefs = requireContext().getSharedPreferences("EspConfigPrefs", Context.MODE_PRIVATE)
-
-        val savedIp = prefs.getString("saved_device_ip", "")
-        android.util.Log.d("AIMonitor", "[checkEspCamera] saved_device_ip en prefs: '$savedIp'")
-        if (!savedIp.isNullOrEmpty()) {
-            ipCameraUrl = "http://$savedIp/stream"
-            android.util.Log.d("AIMonitor", "[checkEspCamera] Conectando desde caché: $ipCameraUrl")
-            switchService.isChecked = true
-            startCameraService()
-            return
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            var ipEncontrada: String? = null
-
+        pingJob?.cancel()
+        CameraSharedState.debugLog = "Iniciando secuencia de conexión...\n"
+        pingJob = viewLifecycleOwner.lifecycleScope.launch {
+            com.utl.sprm.core.view.CustomDialog.loadingDialog(requireActivity())
+            com.utl.sprm.core.view.CustomDialog.showDialog(
+                titleDialog = "Verificando",
+                subtitleDialog = "Por favor espera, buscando cámaras en la red...",
+                type = com.utl.sprm.core.view.CustomDialog.DialogType.LOADING,
+                cancelable = false
+            )
+            
+            CameraSharedState.appendLog("Buscando cámaras en la red local...")
+            val prefs = requireContext().getSharedPreferences("EspConfigPrefs", android.content.Context.MODE_PRIVATE)
+            val db = AppDatabase.getDatabase(requireContext())
+            
+            var camarasEncontradas = emptyList<com.utl.sprm.core.db.models.Dispositivo>()
+            
             try {
-                val sesionPrefs = requireContext().getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
-                val token = sesionPrefs.getString("apiToken", "") ?: ""
-                if (token.isNotEmpty()) {
-                    val response = withContext(Dispatchers.IO) {
-                        RetrofitClient.deviceService.getDispositivos("Bearer $token")
-                    }
-                    android.util.Log.d("AIMonitor", "[checkEspCamera] API response code: ${response.code()}")
-                    if (response.isSuccessful) {
-                        val dispositivos = response.body()?.data ?: emptyList()
-                        android.util.Log.d("AIMonitor", "[checkEspCamera] Total dispositivos: ${dispositivos.size}")
-                        dispositivos.forEach { d ->
-                            android.util.Log.d("AIMonitor", "  -> nombre=${d.nombre}, tipo=${d.tipo}, ip=${d.ipAddress}")
-                        }
-                        ipEncontrada = dispositivos
-                            .filter { d ->
-                                val tipo = d.tipo?.lowercase() ?: ""
-                                (tipo.contains("cam") || tipo.contains("ámara") || tipo.contains("amara"))
-                                    && !d.ipAddress.isNullOrEmpty()
-                            }
-                            .firstOrNull()?.ipAddress
-                        android.util.Log.d("AIMonitor", "[checkEspCamera] IP hallada (cámara): $ipEncontrada")
-
-                        if (ipEncontrada == null) {
-                            ipEncontrada = dispositivos
-                                .firstOrNull { !it.ipAddress.isNullOrEmpty() }
-                                ?.ipAddress
-                        }
-                    }
+                camarasEncontradas = withContext(Dispatchers.IO) {
+                    db.dispositivoDao().getAllCamaras()
                 }
             } catch (e: Exception) {
-                android.util.Log.w("AIMonitor", "No se pudo obtener IP desde API: ${e.message}")
+                android.util.Log.w("AIMonitor", "Error leyendo BD: ${e.message}")
             }
-
-            if (ipEncontrada == null) {
+            
+            if (camarasEncontradas.isEmpty()) {
                 try {
-                    val db = AppDatabase.getDatabase(requireContext())
-                    ipEncontrada = withContext(Dispatchers.IO) {
-                        db.dispositivoDao().getIpCamaraDisponible()
-                            ?: db.dispositivoDao().getAllDispositivosOnce()
-                                .firstOrNull { !it.ipAddress.isNullOrEmpty() }
-                                ?.ipAddress
+                    val sesionPrefs = requireContext().getSharedPreferences("SesionApp", Context.MODE_PRIVATE)
+                    val token = sesionPrefs.getString("apiToken", "") ?: ""
+                    if (token.isNotEmpty()) {
+                        val response = withContext(Dispatchers.IO) {
+                            RetrofitClient.deviceService.getDispositivos("Bearer $token")
+                        }
+                        if (response.isSuccessful) {
+                            val dispositivos = response.body()?.data ?: emptyList()
+                            camarasEncontradas = dispositivos.filter { d ->
+                                val tipo = d.tipo?.lowercase() ?: ""
+                                (tipo.contains("cam") || tipo.contains("ámara") || tipo.contains("amara"))
+                            }
+                        }
                     }
                 } catch (e: Exception) {
-                    android.util.Log.w("AIMonitor", "No se pudo obtener IP desde Room: ${e.message}")
+                    android.util.Log.w("AIMonitor", "No se pudo obtener cámaras desde API: ${e.message}")
                 }
             }
-
-            if (!ipEncontrada.isNullOrEmpty()) {
-                prefs.edit().putString("saved_device_ip", ipEncontrada).apply()
-                ipCameraUrl = "http://$ipEncontrada/stream"
-                switchService.isChecked = true
-                startCameraService()
-            } else {
-                showIpCameraDialog()
+            
+            val camarasConIp = camarasEncontradas.filter { !it.ipAddress.isNullOrEmpty() }.distinctBy { it.ipAddress }
+            
+            if (camarasConIp.isEmpty()) {
+                com.utl.sprm.core.view.CustomDialog.dismissDialog()
+                val savedIp = prefs.getString("saved_device_ip", "")
+                if (!savedIp.isNullOrEmpty()) {
+                    conectarACamara(savedIp)
+                } else {
+                    CameraSharedState.appendLog("ERROR: No se encontraron cámaras registradas.")
+                    mostrarAlertaSinCamaras()
+                }
+                return@launch
+            }
+            
+            val camarasActivas = pingCameras(camarasConIp)
+            
+            kotlinx.coroutines.delay(2500)
+            
+            com.utl.sprm.core.view.CustomDialog.dismissDialog()
+            
+            when {
+                camarasActivas.isEmpty() -> {
+                    CameraSharedState.appendLog("Ninguna cámara respondió. Intentando con la última usada...")
+                    val savedIp = prefs.getString("saved_device_ip", "")
+                    if (!savedIp.isNullOrEmpty()) {
+                        conectarACamara(savedIp)
+                    } else {
+                        CameraSharedState.appendLog("ERROR: No se encontró IP guardada y ninguna cámara respondió.")
+                        mostrarAlertaSinCamaras()
+                    }
+                }
+                camarasActivas.size == 1 -> {
+                    CameraSharedState.appendLog("Una cámara encontrada. Conectando automáticamente a ${camarasActivas.first().ipAddress}")
+                    conectarACamara(camarasActivas.first().ipAddress!!)
+                }
+                else -> {
+                    CameraSharedState.appendLog("Varias cámaras disponibles. Pidiendo selección al usuario...")
+                    mostrarDialogoSeleccionCamara(camarasActivas)
+                }
             }
         }
     }
 
-    private fun showIpCameraDialog() {
-        val input = android.widget.EditText(requireContext())
-        input.hint = "http://192.168.1.100:81/stream"
-        input.setText(ipCameraUrl)
+    private suspend fun pingCameras(cameras: List<com.utl.sprm.core.db.models.Dispositivo>): List<com.utl.sprm.core.db.models.Dispositivo> = kotlinx.coroutines.coroutineScope {
+        val deferredList = cameras.map { cam ->
+            async(Dispatchers.IO) {
+                try {
+                    val socket = java.net.Socket()
+                    socket.connect(java.net.InetSocketAddress(cam.ipAddress, 80), 1500)
+                    socket.close()
+                    cam
+                } catch (e: Exception) {
+                    null
+                }
+            }
+        }
+        deferredList.mapNotNull { it.await() }
+    }
 
-        AlertDialog.Builder(requireContext())
-            .setTitle("URL de Cámara Wi-Fi")
-            .setMessage("No se encontró una cámara registrada. Ingresa la URL del stream manualmente.")
-            .setView(input)
-            .setPositiveButton("Conectar") { _, _ ->
-                val urlIngresada = input.text.toString().trim()
-                if (urlIngresada.isNotEmpty()) {
-                    ipCameraUrl = urlIngresada
-                    val ipRegex = Regex("http://([^:/]+)")
-                    val match = ipRegex.find(urlIngresada)
-                    if (match != null) {
-                        val ip = match.groupValues[1]
-                        requireContext().getSharedPreferences("EspConfigPrefs", Context.MODE_PRIVATE)
-                            .edit().putString("saved_device_ip", ip).apply()
-                    }
-                    switchService.isChecked = true
-                    startCameraService()
-                }
+    private fun conectarACamara(ip: String) {
+        val prefs = requireContext().getSharedPreferences("EspConfigPrefs", android.content.Context.MODE_PRIVATE)
+        prefs.edit().putString("saved_device_ip", ip).apply()
+        ipCameraUrl = "http://$ip/stream"
+        
+        CameraSharedState.appendLog("IP resuelta. URL final: $ipCameraUrl")
+        switchService.isChecked = true
+        startCameraService()
+    }
+
+    private fun mostrarDialogoSeleccionCamara(camaras: List<com.utl.sprm.core.db.models.Dispositivo>) {
+        bottomSheetDialog?.dismiss()
+        bottomSheetDialog = com.google.android.material.bottomsheet.BottomSheetDialog(requireContext())
+        val view = layoutInflater.inflate(com.utl.sprm.R.layout.bottom_sheet_camera_selection, null)
+        bottomSheetDialog?.setContentView(view)
+
+        val llCamerasContainer = view.findViewById<android.widget.LinearLayout>(com.utl.sprm.R.id.llCamerasContainer)
+
+        for (camara in camaras) {
+            val itemView = layoutInflater.inflate(com.utl.sprm.R.layout.item_camera_selection, llCamerasContainer, false)
+            
+            val tvName = itemView.findViewById<android.widget.TextView>(com.utl.sprm.R.id.tvCameraName)
+            val tvKey = itemView.findViewById<android.widget.TextView>(com.utl.sprm.R.id.tvCameraKey)
+            
+            tvName.text = camara.nombre ?: "Cámara Desconocida"
+            tvKey.text = camara.macBluetooth ?: camara.ipAddress
+            
+            itemView.setOnClickListener {
+                bottomSheetDialog?.dismiss()
+                conectarACamara(camara.ipAddress!!)
             }
-            .setNegativeButton("Cancelar") { _, _ ->
-                if (!CameraSharedState.isServiceRunning) {
-                    switchService.isChecked = false
-                }
-            }
-            .show()
+            
+            llCamerasContainer.addView(itemView)
+        }
+
+        bottomSheetDialog?.show()
+    }
+
+    private fun mostrarAlertaSinCamaras() {
+        switchService.isChecked = false
+        stopCameraService()
+        
+        com.utl.sprm.core.view.CustomDialog.loadingDialog(requireActivity())
+        com.utl.sprm.core.view.CustomDialog.showInfoDialog(
+            "Cámaras no disponibles",
+            "No se encontraron cámaras conectadas o en línea en este momento."
+        ) {
+            // Acción al aceptar (nada por defecto, solo se cierra)
+        }
     }
 
     private fun startCameraService() {
@@ -317,6 +378,9 @@ class AIMonitorFragment : Fragment() {
     }
 
     private fun stopCameraService() {
+        pingJob?.cancel()
+        com.utl.sprm.core.view.CustomDialog.dismissDialog()
+        bottomSheetDialog?.dismiss()
         val intent = Intent(requireContext(), BackgroundCameraService::class.java).apply {
             action = BackgroundCameraService.ACTION_STOP
         }
