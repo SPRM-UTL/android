@@ -54,7 +54,6 @@ class MenuBottomSheetDialog(
             .setOnClickListener {
                 dismiss()
             }
-
         view.findViewById<LinearLayout>(R.id.profile)
             .setOnClickListener {
                 startActivity(
@@ -63,19 +62,9 @@ class MenuBottomSheetDialog(
                 dismiss()
             }
 
-        view.findViewById<LinearLayout>(R.id.settings)
-            .setOnClickListener {
-                startActivity(
-                    Intent(context, SettingsActivity::class.java)
-                )
-                dismiss()
-            }
-
         view.findViewById<LinearLayout>(R.id.logout)
             .setOnClickListener {
                 logout()
-                // dismiss() is removed here because if we dismiss, the lifecycleScope gets cancelled
-                // and the API call hangs, leaving the loading dialog stuck.
             }
     }
 
@@ -139,4 +128,6 @@ class MenuBottomSheetDialog(
         startActivity(intent)
         requireActivity().finish()
     }
+
+
 }

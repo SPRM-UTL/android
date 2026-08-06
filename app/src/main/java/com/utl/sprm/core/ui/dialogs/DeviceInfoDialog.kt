@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 
 class DeviceInfoDialog(
     private val fragment: Fragment,
-    private val isDeviceConnected: (String?) -> Boolean
+    private val isDeviceConnected: (com.utl.sprm.core.db.models.Dispositivo) -> Boolean
 ) {
     var currentDeviceInfoDialog: Dialog? = null
         private set
@@ -34,30 +34,7 @@ class DeviceInfoDialog(
         private set
     var currentDeviceDialogType: String? = null
         private set
-    var tvDialogStatusRedGlobal: TextView? = null
-        private set
-    var statusDotInfoGlobal: MaterialCardView? = null
-        private set
 
-    fun updateConnectionStatus(connectedMacs: Set<String>) {
-        val mac = currentDeviceDialogMac ?: return
-        val isConnected = connectedMacs.any { it.equals(mac, ignoreCase = true) }
-        
-        tvDialogStatusRedGlobal?.let { tv ->
-            statusDotInfoGlobal?.let { dot ->
-                val tipo = currentDeviceDialogType ?: "Dispositivo"
-                if (isConnected) {
-                    tv.text = "$tipo en línea"
-                    tv.setTextColor(Color.parseColor("#009688"))
-                    dot.setCardBackgroundColor(Color.parseColor("#009688"))
-                } else {
-                    tv.text = "$tipo desconectado"
-                    tv.setTextColor(Color.parseColor("#6F7EA8"))
-                    dot.setCardBackgroundColor(Color.parseColor("#6F7EA8"))
-                }
-            }
-        }
-    }
 
     fun show(dispositivo: Dispositivo) {
         val dialogView = fragment.layoutInflater.inflate(R.layout.dialog_device_info, null)
@@ -70,48 +47,11 @@ class DeviceInfoDialog(
         dialogView.findViewById<TextView>(R.id.tvDialogTipo).text = dispositivo.tipo ?: "Desconocido"
         dialogView.findViewById<TextView>(R.id.tvDialogIp).text = dispositivo.ipAddress ?: "Desconocido"
         dialogView.findViewById<TextView>(R.id.tvDialogUltimaConexion).text = dispositivo.fechaEstadoActualizado ?: "Desconocido"
-        var tiempoActivoStr = "N/A"
-        if (dispositivo.estadoEncendido == true && !dispositivo.fechaEstadoActualizado.isNullOrEmpty()) {
-            try {
-                val cleanDateString = dispositivo.fechaEstadoActualizado.substringBefore(".")
-                val format = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.getDefault())
-                format.timeZone = java.util.TimeZone.getTimeZone("UTC")
-                val date = format.parse(cleanDateString)
-                if (date != null) {
-                    val diff = System.currentTimeMillis() - date.time
-                    if (diff > 0) {
-                        val hours = diff / (1000 * 60 * 60)
-                        val mins = (diff / (1000 * 60)) % 60
-                        tiempoActivoStr = if (hours > 0) "${hours} hora(s) ${mins} minuto(s)" else "${mins} minuto(s)"
-                    } else {
-                        tiempoActivoStr = "Recién encendido"
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        } else if (dispositivo.estadoEncendido == false) {
-            tiempoActivoStr = "Apagado"
-        }
-        dialogView.findViewById<TextView>(R.id.tvDialogTiempoActivo).text = tiempoActivoStr
-
-        val tvDialogEstadoEncendido = dialogView.findViewById<TextView>(R.id.tvDialogEstadoEncendido)
-        val estadoTexto = when (dispositivo.estadoEncendido) {
-            true -> "Encendido"
-            false -> "Apagado"
-            null -> "Sin registrar"
-        }
-        tvDialogEstadoEncendido.text = estadoTexto
 
         val tvDialogCorriente = dialogView.findViewById<TextView>(R.id.tvDialogCorriente)
         val tvDialogPotencia = dialogView.findViewById<TextView>(R.id.tvDialogPotencia)
         val tvDialogEnergia = dialogView.findViewById<TextView>(R.id.tvDialogEnergia)
-        val tvDialogVoltaje = dialogView.findViewById<TextView>(R.id.tvDialogVoltaje)
-        val tvDialogConsumoHoy = dialogView.findViewById<TextView>(R.id.tvDialogConsumoHoy)
         val tvDialogHistorialConsumo = dialogView.findViewById<TextView>(R.id.tvDialogHistorialConsumo)
-
-        tvDialogVoltaje?.text = "N/A"
-        tvDialogConsumoHoy?.text = "N/A"
 
         fun formatearConsumoActual() {
             val corriente = dispositivo.corrienteA
@@ -133,20 +73,7 @@ class DeviceInfoDialog(
         val tvDialogHistorial = dialogView.findViewById<TextView>(R.id.tvDialogHistorial)
         tvDialogHistorial.text = "Cargando historial..."
 
-        val isConnected = isDeviceConnected(dispositivo.macBluetooth)
-        val tvDialogStatusRed = dialogView.findViewById<TextView>(R.id.tvDialogStatusRed)
-        val statusDotInfo = dialogView.findViewById<MaterialCardView>(R.id.statusDotInfo)
 
-        val tipo = dispositivo.tipo ?: "Dispositivo"
-        if (isConnected) {
-            tvDialogStatusRed.text = "$tipo en línea"
-            tvDialogStatusRed.setTextColor(Color.parseColor("#009688"))
-            statusDotInfo.setCardBackgroundColor(Color.parseColor("#009688"))
-        } else {
-            tvDialogStatusRed.text = "$tipo desconectado"
-            tvDialogStatusRed.setTextColor(Color.parseColor("#6F7EA8"))
-            statusDotInfo.setCardBackgroundColor(Color.parseColor("#6F7EA8"))
-        }
 
         dialogView.findViewById<ImageView>(R.id.btnDialogClose).setOnClickListener {
             dialog.dismiss()
@@ -155,15 +82,10 @@ class DeviceInfoDialog(
         currentDeviceInfoDialog = dialog
         currentDeviceDialogMac = dispositivo.macBluetooth
         currentDeviceDialogType = dispositivo.tipo
-        tvDialogStatusRedGlobal = tvDialogStatusRed
-        statusDotInfoGlobal = statusDotInfo
-
         dialog.setOnDismissListener {
             currentDeviceInfoDialog = null
             currentDeviceDialogMac = null
             currentDeviceDialogType = null
-            tvDialogStatusRedGlobal = null
-            statusDotInfoGlobal = null
         }
 
         val fabMain = dialogView.findViewById<FloatingActionButton>(R.id.fabMain)
