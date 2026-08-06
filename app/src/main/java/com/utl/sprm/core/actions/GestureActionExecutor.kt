@@ -48,8 +48,13 @@ object GestureActionExecutor {
                     }
                 } else {
                     val response = if (combo.contactoOutlet != null && combo.contactoOutlet!! >= 1 && combo.contactoOutlet!! <= 4) {
-                        Log.i(TAG, "Combo '${combo.name}' → multisocket outlet ${combo.contactoOutlet}")
-                        RetrofitClient.deviceService.toggleAparatoContacto(aparatoId, combo.contactoOutlet!!, encendido)
+                        val contactoFisico = when (combo.contactoOutlet) {
+                            3 -> 4
+                            4 -> 3
+                            else -> combo.contactoOutlet!!
+                        }
+                        Log.i(TAG, "Combo '${combo.name}' → multisocket outlet ${combo.contactoOutlet} (físico $contactoFisico)")
+                        RetrofitClient.deviceService.toggleAparatoContacto(aparatoId, contactoFisico, !encendido)
                     } else {
                         RetrofitClient.deviceService.toggleAparato(aparatoId, encendido, combo.backendGestoId)
                     }
@@ -85,13 +90,14 @@ object GestureActionExecutor {
             if (response.isSuccessful) {
                 val body = response.body()
                 if (contactoOutlet != null && body != null) {
-                    when (contactoOutlet) {
+                    val isCurrentlyOn = when (contactoOutlet) {
                         1 -> !(body.estadoEncendido ?: false)
                         2 -> !(body.estadoEncendido2 ?: false)
-                        3 -> !(body.estadoEncendido3 ?: false)
-                        4 -> !(body.estadoEncendido4 ?: false)
+                        3 -> !(body.estadoEncendido4 ?: false)
+                        4 -> !(body.estadoEncendido3 ?: false)
                         else -> !(body.estadoEncendido ?: false)
                     }
+                    !isCurrentlyOn
                 } else {
                     !(body?.estadoEncendido ?: false)
                 }
