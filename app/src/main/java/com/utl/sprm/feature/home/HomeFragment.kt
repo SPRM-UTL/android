@@ -233,7 +233,6 @@ class HomeFragment : Fragment() {
 
                 if (isAdded) {
                     deviceAdapter.actualizarEstados(activeIdentifiers)
-                    actualizarDialogoInformacion(activeIdentifiers)
 
                     val sharedPref = requireContext().getSharedPreferences("EspConfigPrefs", Context.MODE_PRIVATE)
                     val savedMac = sharedPref.getString("saved_mac_address", "") ?: ""
@@ -251,14 +250,12 @@ class HomeFragment : Fragment() {
             } else {
                 if (isAdded) {
                     deviceAdapter.actualizarEstados(emptySet())
-                    actualizarDialogoInformacion(emptySet())
                     actualizarUiEstadoRed(false)
                 }
             }
         } catch (e: Exception) {
             if (isAdded) {
                 deviceAdapter.actualizarEstados(emptySet())
-                actualizarDialogoInformacion(emptySet())
                 actualizarUiEstadoRed(false)
             }
         }
@@ -293,11 +290,6 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun actualizarDialogoInformacion(connectedMacs: Set<String>) {
-        if (::deviceInfoDialog.isInitialized) {
-            deviceInfoDialog.updateConnectionStatus(connectedMacs)
-        }
-    }
 
     private fun inicializarVistas(view: View) {
         vistaRaiz          = view
@@ -338,8 +330,8 @@ class HomeFragment : Fragment() {
     private fun inicializarAdapters() {
         deviceInfoDialog = DeviceInfoDialog(
             fragment = this,
-            isDeviceConnected = { mac ->
-                mac != null && ::deviceAdapter.isInitialized && deviceAdapter.isDeviceConnected(mac)
+            isDeviceConnected = { disp ->
+                ::deviceAdapter.isInitialized && deviceAdapter.isDeviceConnected(disp)
             }
         )
 

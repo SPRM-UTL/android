@@ -89,28 +89,8 @@
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0" android:layout_marginTop="16dp" android:layout_marginBottom="12dp"/>
 
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
-                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-                            <TextView android:text="Estado red" android:textColor="#757575" android:textSize="13sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
-                                <com.google.android.material.card.MaterialCardView android:id="@+id/statusDotInfo" android:layout_width="8dp" android:layout_height="8dp" android:layout_marginEnd="6dp" app:cardBackgroundColor="#6F7EA8" app:cardCornerRadius="4dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
-                                <TextView android:id="@+id/tvDialogStatusRed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Desconectado" android:textColor="#6F7EA8" android:textSize="14sp" android:textStyle="bold"/>
-                            </LinearLayout>
-                        </LinearLayout>
-                        
-                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-                            <TextView android:text="Estado" android:textColor="#757575" android:textSize="13sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                            <TextView android:id="@+id/tvDialogEstadoEncendido" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="---" android:textColor="#212121" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                    </LinearLayout>
-                    
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"/>
-
                     <TextView android:text="Última conexión" android:textColor="#757575" android:textSize="13sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                     <TextView android:id="@+id/tvDialogUltimaConexion" android:text="---" android:textColor="#212121" android:textSize="14sp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:layout_marginBottom="8dp"/>
-                    
-                    <TextView android:text="Tiempo activo" android:textColor="#757575" android:textSize="13sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                    <TextView android:id="@+id/tvDialogTiempoActivo" android:text="---" android:textColor="#212121" android:textSize="14sp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"/>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -151,23 +131,6 @@
                         android:orientation="horizontal"
                         android:baselineAligned="false"
                         android:layout_marginBottom="12dp">
-
-                        <!-- Voltaje -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:gravity="center">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_marginBottom="4dp"
-                                android:src="@drawable/ic_voltage"
-                                app:tint="#757575" />
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Voltaje" android:textColor="#757575" android:textSize="12sp" />
-                            <TextView android:id="@+id/tvDialogVoltaje" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="---" android:textColor="@color/teal_primary" android:textSize="16sp" android:textStyle="bold" android:layout_marginTop="4dp"/>
-                        </LinearLayout>
 
                         <!-- Corriente -->
                         <LinearLayout
@@ -210,23 +173,6 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:baselineAligned="false">
-
-                        <!-- Consumo hoy -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:gravity="center">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_marginBottom="4dp"
-                                android:src="@drawable/ic_power_2"
-                                app:tint="#757575" />
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Consumo hoy" android:textColor="#757575" android:textSize="12sp" />
-                            <TextView android:id="@+id/tvDialogConsumoHoy" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="---" android:textColor="@color/teal_primary" android:textSize="16sp" android:textStyle="bold" android:layout_marginTop="4dp"/>
-                        </LinearLayout>
 
                         <!-- Consumo total -->
                         <LinearLayout

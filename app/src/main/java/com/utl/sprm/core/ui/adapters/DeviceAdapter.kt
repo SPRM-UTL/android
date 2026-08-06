@@ -43,9 +43,23 @@ class DeviceAdapter(
         if (index >= 0) notifyItemChanged(index)
     }
 
-    fun isDeviceConnected(mac: String?): Boolean {
-        if (mac.isNullOrBlank()) return false
-        return connectedMacs.any { it.equals(mac, ignoreCase = true) }
+    fun isDeviceConnected(dispositivo: Dispositivo): Boolean {
+        return when (dispositivo.metodoVinculacion) {
+            "WIFI", "LAN" -> {
+                val ip = dispositivo.ipAddress
+                if (ip.isNullOrBlank()) false
+                else connectedMacs.any { it.equals(ip, ignoreCase = true) }
+            }
+            "BLUETOOTH" -> {
+                com.utl.sprm.core.network.bluetooth.BluetoothController.isConnected &&
+                com.utl.sprm.core.network.bluetooth.BluetoothController.connectedMac.equals(dispositivo.macBluetooth, ignoreCase = true)
+            }
+            else -> {
+                connectedMacs.any {
+                    it.equals(dispositivo.macBluetooth, ignoreCase = true)
+                }
+            }
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DeviceViewHolder {
@@ -73,22 +87,7 @@ class DeviceAdapter(
                     tipo.contains("Ventilador Inteligente", ignoreCase = true)
             } == true
             
-            val isConnected = when (dispositivo.metodoVinculacion) {
-                "WIFI", "LAN" -> {
-                    val ip = dispositivo.ipAddress
-                    if (ip.isNullOrBlank()) false
-                    else connectedMacs.any { it.equals(ip, ignoreCase = true) }
-                }
-                "BLUETOOTH" -> {
-                    com.utl.sprm.core.network.bluetooth.BluetoothController.isConnected &&
-                    com.utl.sprm.core.network.bluetooth.BluetoothController.connectedMac.equals(dispositivo.macBluetooth, ignoreCase = true)
-                }
-                else -> {
-                    connectedMacs.any {
-                        it.equals(dispositivo.macBluetooth, ignoreCase = true)
-                    }
-                }
-            }
+            val isConnected = isDeviceConnected(dispositivo)
             if (isConnected) {
                 tvStatus.text = "En línea"
                 tvStatus.setTextColor(android.graphics.Color.parseColor("#009688"))
