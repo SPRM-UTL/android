@@ -140,10 +140,14 @@ class MultiSocketActivity : AppCompatActivity() {
         val statusTexts = listOf(tvStatusContacto1, tvStatusContacto2, tvStatusContacto3, tvStatusContacto4)
 
         switches.forEachIndexed { index, switchMaterial ->
-            val contacto = index + 1
+            val contactoFisico = when (index + 1) {
+                3 -> 4
+                4 -> 3
+                else -> index + 1
+            }
             switchMaterial.setOnCheckedChangeListener { _, isChecked ->
                 if (!isLoadingState) {
-                    toggleContacto(contacto, isChecked)
+                    toggleContacto(contactoFisico, !isChecked)
                 }
                 // Aplica el rediseño estético al interactuar localmente
                 actualizarEstiloTarjeta(cards[index], statusTexts[index], switchMaterial, isChecked)
@@ -211,10 +215,10 @@ class MultiSocketActivity : AppCompatActivity() {
     private fun actualizarUIConEstado(estado: com.utl.sprm.core.network.api.AparatoEstadoResponse) {
         isLoadingState = true
 
-        switchPower1.isChecked = estado.estadoEncendido == true
-        switchPower2.isChecked = estado.estadoEncendido2 == true
-        switchPower3.isChecked = estado.estadoEncendido3 == true
-        switchPower4.isChecked = estado.estadoEncendido4 == true
+        switchPower1.isChecked = !(estado.estadoEncendido == true)
+        switchPower2.isChecked = !(estado.estadoEncendido2 == true)
+        switchPower3.isChecked = !(estado.estadoEncendido4 == true)
+        switchPower4.isChecked = !(estado.estadoEncendido3 == true)
 
         // Forzar la actualización visual de las tarjetas según la respuesta del backend
         actualizarEstiloTarjeta(cardContacto1, tvStatusContacto1, switchPower1, switchPower1.isChecked)

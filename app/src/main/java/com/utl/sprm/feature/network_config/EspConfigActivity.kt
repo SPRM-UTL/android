@@ -649,7 +649,11 @@ class EspConfigActivity : AppCompatActivity() {
         mostrarSnackbar("Conectando a ${device.name ?: "ESP32"}...", false)
 
         bluetoothGatt?.close()
-        bluetoothGatt = device.connectGatt(this, false, gattCallback)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            bluetoothGatt = device.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        } else {
+            bluetoothGatt = device.connectGatt(this, false, gattCallback)
+        }
     }
 
     private val gattCallback = object : BluetoothGattCallback() {
